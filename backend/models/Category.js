@@ -1,111 +1,80 @@
-import mongoose from 'mongoose';
+import mongoose from "mongoose";
+import slugify from "slugify"; // Ensure slugify is imported if needed elsewhere
 
-const categorySchema = new mongoose.Schema({
-  name: {
-    type: String,
-    required: [true, 'Category name is required'],
-    trim: true,
-    unique: true,
-    maxlength: [50, 'Category name cannot exceed 50 characters']
-  },
-  slug: {
-    type: String,
-    unique: true,
-    lowercase: true,
-    index: true
-  },
-  description: {
-    type: String,
-    maxlength: [500, 'Description cannot exceed 500 characters']
-  },
-  image: {
-    public_id: String,
-    url: String,
-    alt: String
-  },
-  parent: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'Category',
-    default: null
-  },
-  children: [{
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'Category'
-  }],
-  isActive: {
-    type: Boolean,
-    default: true
-  },
-  sortOrder: {
-    type: Number,
-    default: 0
-  },
-  meta: {
-    title: String,
+const categorySchema = new mongoose.Schema(
+  {
+    name: {
+      type: String,
+      required: [true, "Category name is required"],
+      trim: true,
+      unique: true,
+      maxlength: [100, "Category name cannot exceed 100 characters"],
+    },
+    slug: {
+      type: String,
+      unique: true,
+    },
     description: String,
-    keywords: [String]
+    image: {
+      url: String,
+      public_id: String,
+    },
+    // CRITICAL FIX: Add parent field for nested hierarchy
+    parent: {
+      type: mongoose.Schema.ObjectId,
+      ref: "Category",
+      default: null, // Top-level categories have parent: null
+    },
+    // We can track the depth, though not strictly required for a simple 2-level structure
+    level: {
+      type: Number,
+      default: 0,
+    },
+    user: {
+      type: mongoose.Schema.ObjectId,
+      ref: "User",
+      required: true, // Admin who created the category
+    },
+    isActive: {
+      type: Boolean,
+      default: true,
+    },
   },
-  featured: {
-    type: Boolean,
-    default: false
+  {
+    timestamps: true,
+    toJSON: { virtuals: true },
+    toObject: { virtuals: true },
   }
-}, {
-  timestamps: true
+);
+
+// Virtual field to store subcategories (children)
+categorySchema.virtual("children", {
+  ref: "Category",
+  localField: "_id",
+  foreignField: "parent",
 });
 
-// Pre-save middleware to generate slug
-categorySchema.pre('save', function(next) {
-  if (this.isModified('name')) {
-    this.slug = this.name
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-|-$/g, '');
+// Pre-save hook to generate slug and determine level
+categorySchema.pre("save", async function (next) {
+  if (this.isModified("name")) {
+    this.slug = slugify(this.name, { lower: true, strict: true });
   }
+
+  // Calculate level based on parent
+  if (this.isModified("parent") && this.parent) {
+    const parentCategory = await this.model("Category").findById(this.parent);
+    if (parentCategory) {
+      this.level = parentCategory.level + 1;
+    }
+  } else if (!this.parent) {
+    this.level = 0; // Top level
+  }
+
   next();
 });
 
-// Method to get all subcategories
-categorySchema.methods.getAllSubcategories = async function() {
-  const subcategories = [];
-  
-  const findChildren = async (parentId) => {
-    const children = await this.model('Category').find({ parent: parentId });
-    for (const child of children) {
-      subcategories.push(child);
-      await findChildren(child._id);
-    }
-  };
-  
-  await findChildren(this._id);
-  return subcategories;
-};
+// Add text index for search functionality
+categorySchema.index({ name: "text", description: "text" });
+categorySchema.index({ slug: 1 }, { unique: true });
 
-// Method to get category tree
-categorySchema.methods.getCategoryTree = async function() {
-  const populateChildren = async (category) => {
-    await category.populate('children');
-    for (const child of category.children) {
-      await populateChildren(child);
-    }
-  };
-  
-  await populateChildren(this);
-  return this;
-};
-
-// Static method to get all root categories
-categorySchema.statics.getRootCategories = function() {
-  return this.find({ parent: null, isActive: true }).sort({ sortOrder: 1 });
-};
-
-// Static method to get category by slug
-categorySchema.statics.findBySlug = function(slug) {
-  return this.findOne({ slug, isActive: true });
-};
-
-// Index for performance
-categorySchema.index({ slug: 1 });
-categorySchema.index({ parent: 1, isActive: 1 });
-categorySchema.index({ featured: 1, isActive: 1 });
-
-export default mongoose.model('Category', categorySchema);
+export default mongoose.model("Category", categorySchema);

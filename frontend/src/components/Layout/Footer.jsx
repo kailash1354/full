@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link } from "react-router-dom";
 import {
   Facebook,
   Instagram,
@@ -7,35 +7,35 @@ import {
   Phone,
   MapPin,
   ChevronRight,
-} from 'lucide-react';
+} from "lucide-react";
 
 const Footer = () => {
   const currentYear = new Date().getFullYear();
 
   const footerLinks = {
     company: [
-      { path: '/about', label: 'About Us' },
-      { path: '/careers', label: 'Careers' },
-      { path: '/press', label: 'Press' },
-      { path: '/contact', label: 'Contact' },
+      { path: "/about", label: "About Us" },
+      { path: "/careers", label: "Careers" },
+      { path: "/press", label: "Press" },
+      { path: "/contact", label: "Contact" },
     ],
     support: [
-      { path: '/help', label: 'Help Center' },
-      { path: '/shipping', label: 'Shipping Info' },
-      { path: '/returns', label: 'Returns' },
-      { path: '/size-guide', label: 'Size Guide' },
+      { path: "/help", label: "Help Center" },
+      { path: "/shipping", label: "Shipping Info" },
+      { path: "/returns", label: "Returns" },
+      { path: "/size-guide", label: "Size Guide" },
     ],
     legal: [
-      { path: '/privacy', label: 'Privacy Policy' },
-      { path: '/terms', label: 'Terms of Service' },
-      { path: '/accessibility', label: 'Accessibility' },
+      { path: "/privacy", label: "Privacy Policy" },
+      { path: "/terms", label: "Terms of Service" },
+      { path: "/accessibility", label: "Accessibility" },
     ],
   };
 
   const socialLinks = [
-    { icon: Facebook, href: '#', label: 'Facebook' },
-    { icon: Instagram, href: '#', label: 'Instagram' },
-    { icon: Twitter, href: '#', label: 'Twitter' },
+    { icon: Facebook, href: "#", label: "Facebook" },
+    { icon: Instagram, href: "#", label: "Instagram" },
+    { icon: Twitter, href: "#", label: "Twitter" },
   ];
 
   return (
@@ -45,7 +45,9 @@ const Footer = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-8">
           {/* Brand Info */}
           <div className="col-span-1 lg:col-span-2">
-            <h3 className="text-2xl font-display font-bold mb-4">Luxe Heritage</h3>
+            <h3 className="text-2xl font-display font-bold mb-4">
+              Luxe Heritage
+            </h3>
             <p className="text-gray-400 mb-6 max-w-md">
               Curating the finest luxury fashion and premium lifestyle products.
               Experience elegance redefined with our exclusive collection.

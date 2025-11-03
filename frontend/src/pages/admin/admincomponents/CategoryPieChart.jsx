@@ -1,97 +1,141 @@
 import React from "react";
-import { PieChart } from "@mui/x-charts/PieChart";
-import { Box, Typography, Paper } from "@mui/material";
+import { Box, Typography, Skeleton } from "@mui/material";
+import {
+  ResponsiveContainer,
+  PieChart,
+  Pie,
+  Cell,
+  Tooltip,
+  Legend,
+} from "recharts";
+import { useQuery } from "react-query";
+import { fetchCategorySales } from "../../../api/admin";
 
-// Use new chart color palette
-const pieColors = [
+// Define colors for the pie chart
+const COLORS = [
   "rgb(var(--chart-color-1))",
   "rgb(var(--chart-color-2))",
   "rgb(var(--chart-color-3))",
   "rgb(var(--chart-color-4))",
+  "rgb(var(--chart-color-5))",
 ];
 
-const data = [
-  { id: 0, value: 40, label: "Women" },
-  { id: 1, value: 30, label: "Men" },
-  { id: 2, value: 20, label: "Accessories" },
-  { id: 3, value: 10, label: "Shoes" },
-].map((item, index) => ({
-  ...item,
-  color: pieColors[index % pieColors.length],
-}));
+const CategoryPieChart = ({ dateRange }) => {
+  const { data, isLoading, error } = useQuery(
+    ["adminCategorySales", dateRange],
+    () => fetchCategorySales(dateRange)
+  );
 
-const CategoryPieChart = () => {
+  // Format data for recharts
+  const chartData =
+    data?.categories.map((cat) => ({
+      name: cat.name,
+      value: cat.count,
+    })) || [];
+
+  const renderContent = () => {
+    if (isLoading) {
+      return (
+        <Box
+          sx={{
+            display: "flex",
+            justifyContent: "center",
+            alignItems: "center",
+            height: 300,
+          }}
+        >
+          <Skeleton variant="circular" width={200} height={200} />
+        </Box>
+      );
+    }
+
+    if (error) {
+      return (
+        <Box
+          sx={{
+            display: "flex",
+            justifyContent: "center",
+            alignItems: "center",
+            height: 300,
+          }}
+        >
+          <Typography color="error">Failed to load category data.</Typography>
+        </Box>
+      );
+    }
+
+    if (chartData.length === 0) {
+      return (
+        <Box
+          sx={{
+            display: "flex",
+            justifyContent: "center",
+            alignItems: "center",
+            height: 300,
+          }}
+        >
+          <Typography>No category sales data for this period.</Typography>
+        </Box>
+      );
+    }
+
+    return (
+      <ResponsiveContainer width="100%" height={300}>
+        <PieChart>
+          <Pie
+            data={chartData}
+            cx="50%"
+            cy="50%"
+            labelLine={false}
+            outerRadius={100}
+            fill="#8884d8"
+            dataKey="value"
+            nameKey="name"
+          >
+            {chartData.map((entry, index) => (
+              <Cell
+                key={`cell-${index}`}
+                fill={COLORS[index % COLORS.length]}
+              />
+            ))}
+          </Pie>
+          <Tooltip
+            contentStyle={{
+              backgroundColor: "rgb(var(--card))",
+              borderColor: "rgb(var(--border))",
+              borderRadius: "8px",
+            }}
+          />
+          <Legend
+            layout="vertical"
+            align="right"
+            verticalAlign="middle"
+            iconType="circle"
+          />
+        </PieChart>
+      </ResponsiveContainer>
+    );
+  };
+
   return (
-    <Paper
+    <Box
       sx={{
-        bgcolor: "rgb(var(--card))",
-        p: 2.5,
-        borderRadius: "8px",
+        backgroundColor: "rgb(var(--card))",
         border: "1px solid rgb(var(--border))",
-        boxShadow: "var(--shadow-lg)",
+        borderRadius: "12px",
+        padding: "24px",
         height: "100%",
       }}
-      className="admin-card"
     >
       <Typography
         variant="h6"
-        sx={{
-          fontWeight: "600",
-          color: "rgb(var(--text))",
-          mb: 2,
-          px: 1,
-          fontSize: "1.1rem",
-        }}
+        component="h3"
+        sx={{ fontWeight: 600, color: "rgb(var(--text))", mb: 3 }}
       >
         Sales by Category
       </Typography>
-      <Box
-        sx={{
-          height: 250,
-          display: "flex",
-          justifyContent: "center",
-          alignItems: "center",
-        }}
-      >
-        <PieChart
-          series={[
-            {
-              data: data,
-              innerRadius: 60,
-              outerRadius: 90,
-              paddingAngle: 2,
-              cornerRadius: 5,
-              startAngle: -90,
-              endAngle: 270,
-              highlightScope: { faded: "global", highlighted: "item" },
-              faded: {
-                innerRadius: 55,
-                additionalRadius: -5,
-                color: "rgba(var(--muted), 0.2)",
-              },
-            },
-          ]}
-          height={200}
-          sx={{
-            ".MuiChartsLegend-series > text": {
-              fill: "rgb(var(--muted)) !important",
-              fontSize: "13px",
-              fontFamily: "Inter, sans-serif",
-            },
-          }}
-          slotProps={{
-            legend: {
-              hidden: false,
-              position: { vertical: "middle", horizontal: "end" }, // Use 'end'
-              direction: "column", // Stack vertically
-              itemMarkWidth: 10,
-              itemMarkHeight: 10,
-              labelStyle: { fontSize: 13, fill: "rgb(var(--muted))" },
-            },
-          }}
-        />
-      </Box>
-    </Paper>
+      {renderContent()}
+    </Box>
   );
 };
 

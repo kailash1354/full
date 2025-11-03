@@ -1,1 +1,370 @@
+/* Import Tailwind's base styles, components, and utilities */
 @import "tailwindcss";
+
+/* * ===================================================================
+ * LAYER 1: BASE STYLES (from theme.css + App.css variables)
+ * ===================================================================
+ * This layer contains all your CSS variables and global element styles.
+ * By placing them in 'base', they have the LOWEST priority.
+ * This is what gives you the default "luxury" look.
+ * Any utility class (like 'bg-blue-500') will NOW override these.
+ */
+@layer base {
+  /* Google Font Import */
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700;900&family=Inter:wght@300;400;500;600;700&display=swap');
+
+  /* --- Root & Dark Mode Variables (from theme.css) --- */
+  :root {
+    --bg: 248 247 243; --surface: 255 255 255; --text: 28 28 28;
+    --muted: 75 75 75; --accent: 191 167 111; --accent-2: 150 116 58;
+    --border: 229 227 221; --card: 255 253 249; --highlight: 245 242 237;
+    --shadow: 0 0 0 / 0.06; --shadow-lg: 0 10px 30px rgba(var(--shadow), 1);
+    --btn-text: 255 255 255; --logo-text-secondary: var(--accent);
+    --placeholder-text: 150 150 150;
+
+    /* Admin Accent Colors (from theme.css) */
+    --admin-accent: 217 119 6;      /* #D97706 - amber-600 */
+    --admin-accent-2: 180 83 9;     /* #B45309 - amber-700 */
+    --admin-btn-text: 255 255 255;  /* White */
+
+    /* Chart & Semantic Colors (from App.css & theme.css) */
+    --chart-color-1: 150 116 58; /* accent-2 */
+    --chart-color-2: 59 130 246; /* Blue-500 */
+    --chart-color-3: 139 92 246; /* Violet-500 */
+    --chart-color-4: 236 72 153; /* Pink-500 */
+    --chart-color-5: 16 185 129; /* Emerald-500 */
+    --chart-grid: 229 231 235; /* gray-200 */
+    --success: 22 163 74;    /* green-600 */
+    --warning: 245 158 11;   /* amber-500 */
+    --info: 59 130 246;     /* blue-500 */
+    --error: 220 38 38;     /* red-600 */
+  }
+  .dark {
+    --bg: 30 30 30; --surface: 45 45 45; --text: 235 235 235;
+    --muted: 150 150 150;
+    --accent: 214 181 92; --accent-2: 191 167 111;
+    --border: 55 55 55; --card: 40 40 40; --highlight: 55 55 55;
+    --shadow: 0 0 0 / 0.2; --shadow-lg: 0 12px 35px rgba(var(--shadow), 1);
+    --btn-text: 28 28 28; --logo-text-secondary: var(--accent);
+    --placeholder-text: 100 100 100;
+
+    /* Admin Accent - Dark */
+    --admin-accent: 251 146 60; /* Amber-400 */
+    --admin-accent-2: 245 158 11; /* Amber-500 */
+    --admin-btn-text: 41 41 41;   /* Dark text */
+
+    /* Chart & Semantic - Dark */
+    --chart-color-1: 214 181 92; /* accent */
+    --chart-color-2: 96 165 250; /* Blue-400 */
+    --chart-color-3: 167 139 250;/* Violet-400 */
+    --chart-color-4: 244 114 182;/* Pink-400 */
+    --chart-color-5: 52 211 153; /* Emerald-400 */
+    --chart-grid: 70 70 70;
+    --success: 74 222 128; --warning: 251 191 36; --info: 96 165 250; --error: 248 113 113;
+  }
+
+  /* --- Base Styles (from theme.css) --- */
+  /* These are copied EXACTLY from your file */
+  html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; scroll-behavior: smooth; }
+  body, #root, .App { font-family: 'Inter', system-ui, sans-serif; background-color: rgb(var(--bg)) !important; color: rgb(var(--text)) !important; min-height: 100vh; font-weight: 400; }
+  h1, h2, h3, h4, h5, h6, .heading, .hero-title, .font-display { font-family: 'Playfair Display', serif; color: rgb(var(--text)) !important; font-weight: 700; letter-spacing: -0.01em; }
+  p, span, li, label, div, section, legend { font-family: inherit; color: rgb(var(--text)) !important; line-height: 1.6; }
+  button, input, textarea, select { font-family: inherit; color: rgb(var(--text)) !important; }
+  a { color: rgb(var(--accent)) !important; text-decoration: none !important; transition: color 0.2s ease; }
+  a:hover { color: rgb(var(--accent-2)) !important; }
+  
+  /* --- Buttons (from theme.css) --- */
+  button, .btn, .btn-primary, .button-primary, .btn-luxury-primary { background-color: rgb(var(--accent)) !important; color: rgb(var(--btn-text)) !important; border: 1px solid rgb(var(--accent-2)) !important; border-radius: 8px !important; box-shadow: 0 6px 15px rgba(var(--shadow), 1) !important; font-weight: 600 !important; padding: 0.75rem 1.5rem !important; transition: all 0.2s ease !important; }
+  button:hover, .btn:hover, .button-primary:hover, .btn-luxury-primary:hover { background-color: rgb(var(--accent-2)) !important; border-color: rgb(var(--accent-2)) !important; box-shadow: 0 8px 20px rgba(var(--shadow), 1) !important; transform: translateY(-2px); color: rgb(var(--btn-text)) !important; }
+  button:disabled, .btn:disabled, .btn-luxury-primary:disabled { background-color: rgba(var(--accent), 0.6) !important; border-color: rgba(var(--accent-2), 0.5) !important; cursor: not-allowed !important; box-shadow: none !important; transform: none !important; color: rgba(var(--btn-text), 0.7) !important; }
+  .btn-outline, .button-outline, .btn-luxury-secondary { background: transparent !important; color: rgb(var(--accent)) !important; border: 2px solid rgb(var(--accent)) !important; box-shadow: none !important; padding: calc(0.75rem - 1px) calc(1.5rem - 1px) !important; font-weight: 600 !important; }
+  .btn-outline:hover, .button-outline:hover, .btn-luxury-secondary:hover { background-color: rgba(var(--accent), 0.08) !important; color: rgb(var(--accent-2)) !important; border-color: rgb(var(--accent-2)) !important; transform: none; box-shadow: none !important; }
+  
+  /* --- Inputs & Placeholders (from theme.css) --- */
+  input, textarea, select, .input, .input-luxury { background-color: rgb(var(--surface)) !important; border: 1px solid rgb(var(--border)) !important; color: rgb(var(--text)) !important; border-radius: 8px !important; box-shadow: none !important; padding: 0.75rem 1rem !important; line-height: 1.5 !important; font-size: 1rem !important; }
+  .input-luxury.pl-12 { padding-left: 3rem !important; } .input-luxury.pr-12 { padding-right: 3rem !important; }
+  input::placeholder, textarea::placeholder { color: rgba(var(--placeholder-text), 1) !important; opacity: 1 !important; }
+  input:focus, textarea:focus, select:focus, .input:focus, .input-luxury:focus { outline: none !important; border-color: rgb(var(--accent)) !important; box-shadow: 0 0 0 3px rgba(var(--accent), 0.2) !important; }
+  
+  /* --- Range Sliders (from theme.css) --- */
+  input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 4px; background: rgb(var(--border)); border-radius: 2px; cursor: pointer; outline: none; }
+  input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 16px; height: 16px; background: rgb(var(--accent)); border-radius: 50%; border: none; transition: background-color 0.2s ease; }
+  input[type="range"]::-webkit-slider-thumb:hover { background: rgb(var(--accent-2)); }
+  input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; background: rgb(var(--accent)); border-radius: 50%; border: none; cursor: pointer; transition: background-color 0.2s ease; }
+  input[type="range"]::-moz-range-thumb:hover { background: rgb(var(--accent-2)); }
+  input[type="range"].accent-accent { accent-color: initial; }
+  
+  /* --- Cards (from theme.css) --- */
+  .card, .product-card, .surface, .sheet, .card-luxury { background-color: rgb(var(--card)) !important; border: 1px solid rgb(var(--border)) !important; box-shadow: var(--shadow-lg) !important; border-radius: 12px !important; color: rgb(var(--text)) !important; }
+  
+  /* --- Header & Footer (from theme.css) --- */
+  header, nav, .navbar, .site-header { background-color: rgba(var(--bg), 0.9) !important; backdrop-filter: blur(12px) saturate(180%); -webkit-backdrop-filter: blur(12px) saturate(180%); color: rgb(var(--text)) !important; border-bottom: 1px solid rgba(var(--border), 0.7) !important; box-shadow: 0 1px 4px rgba(var(--shadow), 1.5) !important; transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease; }
+  .dark header, .dark nav, .dark .navbar, .dark .site-header { border-bottom: 1px solid rgba(var(--border), 0.5) !important; }
+  footer, .site-footer { background-color: rgb(var(--bg)) !important; color: rgb(var(--muted)) !important; border-top: 1px solid rgb(var(--border)) !important; }
+  .dark footer, .dark .site-footer { background-color: rgb(var(--surface)) !important; }
+  
+  /* --- Utilities & Overrides (from theme.css) --- */
+  .text-primary { color: rgb(var(--text)) !important; } .text-muted { color: rgb(var(--muted)) !important; } .text-accent { color: rgb(var(--accent)) !important; } .text-white { color: white !important; } .dark .text-white { color: white !important; } .dark .text-black { color: black !important; }
+  .bg-primary { background-color: rgb(var(--bg)) !important; } .bg-surface { background-color: rgb(var(--surface)) !important; } .bg-card { background-color: rgb(var(--card)) !important; } .bg-accent { background-color: rgb(var(--accent)) !important; } .bg-highlight { background-color: rgb(var(--highlight)) !important; } .bg-black { background-color: #000 !important; } .dark .bg-black { background-color: #000 !important; } .bg-white { background-color: #FFF !important; } .dark .bg-white { background-color: #FFF !important; }
+  body [class*="bg-gray-8"], body [class*="bg-gray-9"], body [class*="bg-slate-8"], body [class*="bg-slate-9"], body [class*="bg-zinc-8"], body [class*="bg-zinc-9"], body [class*="bg-neutral-8"], body [class*="bg-neutral-9"], body [class*="bg-stone-8"], body [class*="bg-stone-9"], body [class*="bg-[#0"], body [class*="bg-[#1"] { background-color: rgb(var(--bg)) !important; color: rgb(var(--text)) !important; }
+  body [class*="bg-[#0f1724"] { background-color: rgb(var(--bg)) !important; }
+  [style*="background:#0f1724"], [style*="background: #0f1724"], [style*="background-color:#0f1724"], [style*="background-color: #0f1724"] { background-color: rgb(var(--bg)) !important; }
+
+  /* --- Focus States (from theme.css) --- */
+  *:focus { outline: none; }
+  *:focus-visible {
+    outline: 2px solid rgb(var(--accent));
+    outline-offset: 2px;
+    box-shadow: 0 0 0 4px rgba(var(--accent), 0.2);
+    border-radius: 4px;
+  }
+  header button:focus-visible {
+    outline: 2px solid rgb(var(--accent));
+    outline-offset: 2px;
+    box-shadow: 0 0 0 4px rgba(var(--accent), 0.2);
+    color: rgb(var(--accent)) !important;
+  }
+  header nav a:focus-visible {
+     outline: 2px solid rgb(var(--accent));
+     outline-offset: 4px;
+     box-shadow: none;
+     border-radius: 2px;
+  }
+}
+
+/* * ===================================================================
+ * LAYER 2: COMPONENT STYLES (from App.css + theme.css)
+ * ===================================================================
+ * This layer contains all your custom component classes.
+ * They have MEDIUM priority and will override 'base' styles.
+ * Copied EXACTLY from your files.
+ */
+@layer components {
+  /* Error/Success Messages */
+  .error-boundary { padding: 2rem; text-align: center; background-color: #fee; border: 1px solid #fcc; border-radius: 0.5rem; margin: 1rem; color: #a00; }
+  .dark .error-boundary { background-color: #3a1f1f; border-color: #5a2f2f; color: #fcc; }
+  .success-message { padding: 1rem; background-color: #efe; border: 1px solid #cfc; border-radius: 0.5rem; color: #2d5a2d; }
+  .dark .success-message { background-color: #1f3a1f; border-color: #2f5a2f; color: #cfc; }
+
+  /* Gradients */
+  .bg-luxury-gradient {
+     background: linear-gradient(135deg, rgba(var(--bg),1) 0%, rgba(var(--bg),0.9) 100%);
+  }
+  .dark .bg-luxury-gradient {
+     background: linear-gradient(135deg, rgba(var(--bg),1) 0%, rgba(var(--bg),0.95) 100%);
+  }
+
+  /* Luxury Card (Overrides base .card-luxury) */
+  .card-luxury {
+    background-color: rgb(var(--card));
+    border: 1px solid rgb(var(--border));
+    border-radius: 16px;
+    box-shadow: 0 15px 35px rgba(var(--shadow), 1); /* Use var(--shadow) directly */
+    overflow: hidden;
+  }
+
+  /* Luxury Input (Overrides base .input-luxury) */
+  .input-luxury {
+    position: relative;
+    display: block;
+    width: 100%;
+    padding: 0.875rem 1rem 0.875rem 3rem; /* Adjusted padding */
+    font-size: 1rem;
+    line-height: 1.5;
+    color: rgb(var(--text));
+    background-color: rgb(var(--surface));
+    border: 1px solid rgb(var(--border));
+    border-radius: 10px;
+    transition: border-color 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+    appearance: none;
+  }
+  .input-luxury.pr-12 { padding-right: 3.5rem !important; }
+  .input-luxury::placeholder {
+    color: rgba(var(--muted), 0.8);
+    opacity: 1;
+  }
+  .input-luxury:focus {
+    outline: none;
+    border-color: rgb(var(--accent));
+    box-shadow: 0 0 0 3px rgba(var(--accent), 0.2);
+  }
+  /* Input Icons */
+  .input-icon-wrapper {
+    position: absolute;
+    left: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
+    color: rgb(var(--muted));
+  }
+  .input-action-button {
+     position: absolute;
+     right: 1rem;
+     top: 50%;
+     transform: translateY(-50%);
+     color: rgb(var(--muted));
+     cursor: pointer;
+     transition: color 0.2s ease;
+  }
+  .input-action-button:hover {
+     color: rgb(var(--accent));
+  }
+
+  /* Luxury Buttons (Overrides base .btn-luxury) */
+  .btn-luxury {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.875rem 1.75rem;
+    font-weight: 600;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 1rem;
+    line-height: 1.5;
+    text-decoration: none;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 15px rgba(var(--shadow), 1);
+    border: 1px solid transparent;
+  }
+  .btn-luxury-primary {
+    background-color: rgb(var(--accent));
+    color: rgb(var(--btn-text));
+    border-color: rgba(var(--accent-2), 0.95);
+  }
+  .btn-luxury-primary:hover {
+    background-color: rgb(var(--accent-2));
+    box-shadow: 0 6px 20px rgba(var(--shadow), 1.5);
+    transform: translateY(-2px);
+  }
+  .btn-luxury-primary:disabled {
+    background-color: rgba(var(--accent), 0.6);
+    border-color: rgba(var(--accent-2), 0.5);
+    cursor: not-allowed;
+    box-shadow: none;
+    transform: none;
+    opacity: 0.7;
+    color: rgba(var(--btn-text), 0.7);
+  }
+  .btn-luxury-secondary {
+    background-color: rgb(var(--surface));
+    color: rgb(var(--accent));
+    border: 2px solid rgb(var(--accent));
+    padding: calc(0.875rem - 1px) calc(1.75rem - 1px); /* Adjust padding for border */
+  }
+  .btn-luxury-secondary:hover {
+    background-color: rgba(var(--accent), 0.08);
+    border-color: rgb(var(--accent-2));
+    color: rgb(var(--accent-2));
+    transform: translateY(-1px);
+    box-shadow: 0 2px 10px rgba(var(--shadow), 0.5); /* Subtle shadow */
+  }
+
+  /* Text & Product Grid */
+  .text-luxury-gold { color: rgb(var(--accent)); }
+  .hover\:text-yellow-600:hover { color: rgb(var(--accent-2)) !important; }
+  .product-grid-luxury { display: grid; grid-template-columns: repeat(1, minmax(0, 1fr)); gap: 2rem; }
+  @media (min-width: 640px) { .product-grid-luxury { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 1024px) { .product-grid-luxury { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  
+  /* Focus Override (from App.css) */
+  *:focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 2px; box-shadow: 0 0 0 4px rgba(var(--accent), 0.2); }
+  input:focus-visible, textarea:focus-visible, select:focus-visible { border-color: rgb(var(--accent)); box-shadow: 0 0 0 3px rgba(var(--accent), 0.2); }
+  
+  /* Admin Panel Specific Styles (from App.css & theme.css) */
+  .admin-layout h1, .admin-layout h2, .admin-layout h3, .admin-layout h4,
+  .admin-card h1, .admin-card h2, .admin-card h3, .admin-card h4 {
+     font-family: 'Inter', system-ui, sans-serif !important;
+     font-weight: 600 !important;
+     color: rgb(var(--text)) !important;
+  }
+  .admin-card, .admin-layout .MuiPaper-root {
+    background-color: rgb(var(--surface)) !important;
+    border: 1px solid rgb(var(--border)) !important;
+    box-shadow: 0 1px 3px rgba(var(--shadow), 2) !important;
+    border-radius: 8px !important;
+    color: inherit;
+  }
+  .dark .admin-card, .dark .admin-layout .MuiPaper-root {
+    background-color: rgb(var(--card)) !important; /* Use dark card bg */
+  }
+
+  /* Admin Primary Button (from theme.css) */
+  .btn-admin-primary {
+    background-color: rgb(var(--admin-accent)) !important;
+    color: rgb(var(--admin-btn-text)) !important;
+    border: 1px solid transparent !important;
+    border-radius: 6px !important;
+    box-shadow: 0 1px 2px rgba(var(--shadow), 3) !important;
+    font-weight: 500 !important;
+    padding: 0.5rem 1rem !important;
+    font-size: 0.875rem !important;
+    transition: all 0.2s ease !important;
+  }
+  .btn-admin-primary:hover {
+    background-color: rgb(var(--admin-accent-2)) !important;
+    box-shadow: 0 2px 4px rgba(var(--shadow), 4) !important;
+    transform: none !important;
+    color: rgb(var(--admin-btn-text)) !important;
+  }
+  
+  /* Admin Sidebar Active State (from App.css & theme.css) */
+  .sidebar-active {
+    background-color: rgb(var(--highlight)) !important;
+    color: rgb(var(--accent)) !important; /* Use main accent color from App.css */
+    font-weight: 600;
+  }
+  .sidebar-active svg {
+    color: rgb(var(--accent)) !important; /* Use main accent color */
+  }
+  .dark .sidebar-active {
+    background-color: rgb(var(--accent)) !important;
+    color: rgb(var(--btn-text)) !important; /* Use dark btn-text */
+  }
+  .dark .sidebar-active svg {
+    color: rgb(var(--btn-text)) !important; /* Use dark btn-text */
+  }
+  
+  /* Sidebar Gradient (from theme.css) */
+  .sidebar-active-gradient {
+    background-image: linear-gradient(to right, rgba(var(--accent), 1) 0%, rgba(var(--accent-2), 1) 100%);
+    color: rgb(var(--btn-text)) !important;
+  }
+}
+
+/* * ===================================================================
+ * LAYER 3: UTILITY STYLES (from App.css)
+ * ===================================================================
+ * This layer contains all your helper utility classes.
+ * They have the HIGHEST priority.
+ * Copied EXACTLY from your file.
+ */
+@layer utilities {
+  @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes slideIn { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+
+  .spinner-luxury {
+    border: 3px solid rgba(var(--accent), 0.3);
+    border-top: 3px solid rgb(var(--accent));
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+  }
+  .fade-in { animation: fadeIn 0.3s ease-in-out; }
+  .slide-in { animation: slideIn 0.3s ease-out; }
+
+  .skeleton {
+    background: linear-gradient(90deg, rgba(var(--border), 0.5) 25%, rgba(var(--border), 0.8) 50%, rgba(var(--border), 0.5) 75%);
+    background-size: 200% 100%;
+    animation: loading 1.5s infinite;
+  }
+  .dark .skeleton {
+     background: linear-gradient(90deg, rgba(var(--border), 0.2) 25%, rgba(var(--border), 0.4) 50%, rgba(var(--border), 0.2) 75%);
+     background-size: 200% 100%;
+  }
+  @keyframes loading { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+  
+  /* Two-tone Logo Text */
+  .logo-secondary {
+    color: rgb(var(--logo-text-secondary));
+  }
+}

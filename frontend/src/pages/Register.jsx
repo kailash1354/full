@@ -32,7 +32,7 @@ const Register = () => {
         password: data.password,
       });
       if (result.success) {
-        navigate("/");
+        // AuthContext handles navigation to /login after successful registration
       }
     } catch (error) {
       console.error("Register component error:", error);
@@ -197,7 +197,12 @@ const Register = () => {
                       value: 6,
                       message: "Password must be at least 6 characters",
                     },
-                    // pattern: { value: /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/, message: 'Include uppercase, lowercase, and number' }, // uncomment if needed
+                    // FIX 1: ADD CLIENT-SIDE PASSWORD PATTERN VALIDATION
+                    pattern: {
+                      value: /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).*$/, // Enforces one uppercase, one lowercase, one number
+                      message:
+                        "Password must contain a capital letter and a number.",
+                    },
                   })}
                   type={showPassword ? "text" : "password"}
                   id="password"
@@ -282,7 +287,8 @@ const Register = () => {
                 name="agree-terms"
                 type="checkbox"
                 {...register("agreeTerms", {
-                  required: "You must agree to the terms",
+                  // FIX 2: Explicitly set required message for checkbox
+                  required: "You must agree to the Terms of Service.",
                 })}
                 className="h-4 w-4 text-accent focus:ring-accent border-[rgb(var(--border))] rounded mt-1" /* Adjusted margin */
                 aria-invalid={errors.agreeTerms ? "true" : "false"}
@@ -306,13 +312,14 @@ const Register = () => {
                     Privacy Policy
                   </Link>
                 </label>
-                {errors.agreeTerms && (
-                  <p className="mt-1 text-sm text-red-600" role="alert">
-                    {errors.agreeTerms.message}
-                  </p>
-                )}
               </div>
             </div>
+            {/* Display error message directly below the checkbox group */}
+            {errors.agreeTerms && (
+              <p className="text-sm text-red-600 -mt-4 ml-7" role="alert">
+                {errors.agreeTerms.message}
+              </p>
+            )}
 
             <div className="pt-4">
               {" "}
@@ -344,6 +351,15 @@ const Register = () => {
                 className="font-semibold text-accent hover:text-accent-2"
               >
                 Sign in
+              </Link>
+            </div>
+            {/* NEW: RESEND VERIFICATION LINK (Crucial for user experience) */}
+            <div className="text-center text-sm mt-2">
+              <Link
+                to="/resend-verification"
+                className="font-medium text-muted hover:text-primary"
+              >
+                Lost your verification email? Resend link.
               </Link>
             </div>
           </div>

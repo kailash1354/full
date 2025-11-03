@@ -1,88 +1,117 @@
 import React from "react";
-import { BarChart } from "@mui/x-charts/BarChart";
-import { Box, Typography, Paper } from "@mui/material";
-import { axisClasses } from "@mui/x-charts";
+import { Box, Typography, Skeleton } from "@mui/material";
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+} from "recharts";
+import { useQuery } from "react-query";
+import { fetchOrdersByDay } from "../../../api/admin";
 
-// Placeholder Data
-const dataset = [
-  { orders: 21, day: "Mon" },
-  { orders: 28, day: "Tue" },
-  { orders: 41, day: "Wed" },
-  { orders: 32, day: "Thu" },
-  { orders: 55, day: "Fri" },
-  { orders: 38, day: "Sat" },
-  { orders: 19, day: "Sun" },
-];
-const valueFormatter = (value) => `${value}`;
+const DailyOrdersBarChart = ({ dateRange }) => {
+  const { data, isLoading, error } = useQuery(
+    ["adminOrdersByDay", dateRange],
+    () => fetchOrdersByDay(dateRange)
+  );
 
-const chartSetting = {
-  yAxis: [
-    {
-      label: "Orders",
-      labelStyle: { fill: "rgb(var(--muted))", fontSize: "0.8rem" },
-    },
-  ],
-  height: 200,
-  sx: {
-    [`.${axisClasses.left} .${axisClasses.label}`]: {
-      transform: "translate(-15px, 0)",
-      fill: "rgb(var(--muted))",
-    },
-    ".MuiChartsAxis-line": { stroke: "transparent" },
-    ".MuiChartsAxis-tickLabel": {
-      fill: "rgb(var(--muted))",
-      fontSize: "0.75rem",
-    },
-    ".MuiChartsAxis-tick": { stroke: "transparent" },
-    ".MuiBarElement-root": { rx: 3 },
-  },
-};
+  const renderContent = () => {
+    if (isLoading) {
+      return (
+        <Skeleton
+          variant="rectangular"
+          width="100%"
+          height={300}
+          sx={{ borderRadius: "8px" }}
+        />
+      );
+    }
 
-const DailyOrdersBarChart = () => {
+    if (error) {
+      return (
+        <Box
+          sx={{
+            display: "flex",
+            justifyContent: "center",
+            alignItems: "center",
+            height: 300,
+          }}
+        >
+          <Typography color="error">
+            Failed to load daily order data.
+          </Typography>
+        </Box>
+      );
+    }
+
+    if (!data || data.dailyOrders.length === 0) {
+      return (
+        <Box
+          sx={{
+            display: "flex",
+            justifyContent: "center",
+            alignItems: "center",
+            height: 300,
+          }}
+        >
+          <Typography>No order data for this period.</Typography>
+        </Box>
+      );
+    }
+
+    return (
+      <ResponsiveContainer width="100%" height={300}>
+        <BarChart data={data.dailyOrders}>
+          <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--border))" />
+          <XAxis
+            dataKey="name"
+            stroke="rgb(var(--muted-foreground))"
+            fontSize="12px"
+          />
+          <YAxis
+            stroke="rgb(var(--muted-foreground))"
+            fontSize="12px"
+            allowDecimals={false}
+          />
+          <Tooltip
+            contentStyle={{
+              backgroundColor: "rgb(var(--card))",
+              borderColor: "rgb(var(--border))",
+              borderRadius: "8px",
+            }}
+          />
+          <Bar
+            dataKey="Orders"
+            fill="rgb(var(--chart-color-3))"
+            radius={[4, 4, 0, 0]}
+          />
+        </BarChart>
+      </ResponsiveContainer>
+    );
+  };
+
   return (
-    <Paper
+    <Box
       sx={{
-        bgcolor: "rgb(var(--card))",
-        p: 2.5,
-        borderRadius: "8px",
+        backgroundColor: "rgb(var(--card))",
         border: "1px solid rgb(var(--border))",
-        boxShadow: "var(--shadow-lg)",
+        borderRadius: "12px",
+        padding: "24px",
         height: "100%",
       }}
-      className="admin-card"
     >
       <Typography
         variant="h6"
-        sx={{
-          fontWeight: "600",
-          color: "rgb(var(--text))",
-          mb: 2,
-          px: 1,
-          fontSize: "1.1rem",
-        }}
+        component="h3"
+        sx={{ fontWeight: 600, color: "rgb(var(--text))", mb: 3 }}
       >
-        Orders Last 7 Days
+        Orders by Day of Week
       </Typography>
-      <BarChart
-        dataset={dataset}
-        xAxis={[{ scaleType: "band", dataKey: "day" }]}
-        series={[
-          {
-            dataKey: "orders",
-            label: "Daily Orders",
-            valueFormatter,
-            color: "rgb(var(--chart-color-2))", // Use Indigo
-          },
-        ]}
-        {...chartSetting}
-        grid={{
-          horizontal: true,
-          strokeDasharray: "2 4",
-          stroke: "rgba(var(--chart-grid), 0.6)",
-        }}
-        slotProps={{ legend: { hidden: true } }}
-      />
-    </Paper>
+      {renderContent()}
+    </Box>
   );
 };
 

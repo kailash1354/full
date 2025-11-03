@@ -1,6 +1,5 @@
 import { createContext, useContext, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useCookies } from 'react-cookie';
 import authAPI from '../api/auth';
 import toast from 'react-hot-toast';
 
@@ -16,26 +15,29 @@ export const useAuth = () => {
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
+  const [isAuthenticated, setIsAuthenticated] = useState(false); // CRITICAL: Added for ProtectedRoute
   const [loading, setLoading] = useState(true);
-  const [cookies, setCookie, removeCookie] = useCookies(['authToken']);
   const navigate = useNavigate();
 
-  // Check if user is logged in on mount
+  // Load user from token on mount and after context changes
   useEffect(() => {
     const checkAuth = async () => {
-      try {
-        const token = localStorage.getItem('authToken');
-        if (token) {
+      const token = localStorage.getItem('authToken');
+      if (token) {
+        try {
+          // If the token is valid, getMe will update the user state
           const response = await authAPI.getMe();
           setUser(response.data.user);
+          setIsAuthenticated(true);
+        } catch (error) {
+          // Token is expired, invalid, or user is unverified (401 error)
+          console.error('Auth check failed (401 or Invalid Token):', error);
+          localStorage.removeItem('authToken');
+          setUser(null);
+          setIsAuthenticated(false);
         }
-      } catch (error) {
-        console.error('Auth check failed:', error);
-        localStorage.removeItem('authToken');
-        setUser(null);
-      } finally {
-        setLoading(false);
       }
+      setLoading(false);
     };
 
     checkAuth();
@@ -47,15 +49,20 @@ export const AuthProvider = ({ children }) => {
       const response = await authAPI.login(credentials);
       const { user, token, refreshToken } = response.data;
       
+      // CRITICAL FIX: Save tokens to localStorage
       localStorage.setItem('authToken', token);
-      localStorage.setItem('refreshToken', refreshToken);
+      localStorage.setItem('refreshToken', refreshToken); // Keep refresh token local
+      
+      // Update state
       setUser(user);
+      setIsAuthenticated(true);
       
       toast.success('Login successful!');
       navigate('/');
       
       return { success: true };
     } catch (error) {
+      // Catch specific backend error messages (like 'Please verify your email...')
       const message = error.response?.data?.message || 'Login failed';
       toast.error(message);
       return { success: false, error: message };
@@ -66,14 +73,12 @@ export const AuthProvider = ({ children }) => {
   const register = async (userData) => {
     try {
       const response = await authAPI.register(userData);
-      const { user, token, refreshToken } = response.data;
       
-      localStorage.setItem('authToken', token);
-      localStorage.setItem('refreshToken', refreshToken);
-      setUser(user);
+      // *** FIX 1: DO NOT LOG IN UPON REGISTRATION ***
+      // The user must verify their email first.
       
-      toast.success('Registration successful!');
-      navigate('/');
+      toast.success(response.message || 'Registration successful! Check your email to verify.');
+      navigate('/login'); // Redirect to login page
       
       return { success: true };
     } catch (error) {
@@ -93,6 +98,7 @@ export const AuthProvider = ({ children }) => {
       localStorage.removeItem('authToken');
       localStorage.removeItem('refreshToken');
       setUser(null);
+      setIsAuthenticated(false); // Reset authentication status
       toast.success('Logged out successfully');
       navigate('/');
     }
@@ -221,12 +227,14 @@ export const AuthProvider = ({ children }) => {
   const verifyEmail = async (token) => {
     try {
       await authAPI.verifyEmail(token);
-      toast.success('Email verified successfully');
+      toast.success('Email verified successfully! You can now log in.');
       
-      // Refresh user data
+      // Update user data if they are currently logged in 
+      // (though they shouldn't be, this is good for edge cases)
       if (user) {
         const response = await authAPI.getMe();
         setUser(response.data.user);
+        setIsAuthenticated(true);
       }
       
       return { success: true };
@@ -240,6 +248,7 @@ export const AuthProvider = ({ children }) => {
   const value = {
     user,
     loading,
+    isAuthenticated, // Expose isAuthenticated for use in ProtectedRoute
     login,
     register,
     logout,

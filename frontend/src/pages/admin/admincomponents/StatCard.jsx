@@ -1,6 +1,5 @@
 import React from "react";
-import { Paper, Typography, Box } from "@mui/material";
-import { ArrowUpward, ArrowDownward } from "@mui/icons-material";
+import { Box, Typography } from "@mui/material";
 
 const StatCard = ({
   title,
@@ -8,94 +7,74 @@ const StatCard = ({
   change,
   changeType,
   icon: Icon,
-  color = "rgb(var(--accent))",
-  iconBg = "rgba(var(--accent), 0.1)",
+  color,
+  iconBg,
 }) => {
-  const changeColorClass =
-    changeType === "increase"
-      ? "text-[rgb(var(--success))]"
-      : "text-[rgb(var(--error))]";
-
   return (
-    <Paper
+    <Box
       sx={{
-        bgcolor: "rgb(var(--card))",
+        backgroundColor: "rgb(var(--card))",
         border: "1px solid rgb(var(--border))",
-        boxShadow: "var(--shadow-lg)",
-        borderRadius: "8px",
-        p: 2,
+        borderRadius: "12px",
+        padding: "20px",
         height: "100%",
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "space-between",
       }}
-      className="admin-card"
     >
-      <Box sx={{ display: "flex", alignItems: "flex-start", gap: 2 }}>
-        <Box
+      <Box
+        sx={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "flex-start",
+        }}
+      >
+        <Typography
           sx={{
-            bgcolor: iconBg,
-            borderRadius: "6px",
-            p: 1.5,
-            display: "inline-flex",
+            fontSize: "0.9rem",
+            fontWeight: 500,
+            color: "rgb(var(--muted-foreground))",
           }}
         >
-          <Icon sx={{ color: color, fontSize: "20px" }} />
-        </Box>
-        <Box>
-          <Typography
-            variant="body2"
-            sx={{
-              color: "rgb(var(--muted))",
-              mb: 0.5,
-              fontSize: "0.8rem",
-              fontWeight: 500,
-              fontFamily: "Inter, sans-serif",
-            }}
-          >
-            {title}
-          </Typography>
-          <Typography
-            component="p"
-            sx={{
-              fontWeight: "600",
-              color: "rgb(var(--text))",
-              mb: 0.5,
-              fontSize: "1.25rem",
-              fontFamily: "Inter, sans-serif",
-            }}
-          >
-            {value}
-          </Typography>
-          <Box
-            sx={{
-              display: "flex",
-              alignItems: "center",
-              typography: "caption",
-            }}
-          >
-            {changeType === "increase" ? (
-              <ArrowUpward
-                className={`w-3.5 h-3.5 mr-0.5 ${changeColorClass}`}
-              />
-            ) : (
-              <ArrowDownward
-                className={`w-3.5 h-3.5 mr-0.5 ${changeColorClass}`}
-              />
-            )}
-            <Typography
-              component="span"
-              className={`${changeColorClass} font-medium mr-1 text-xs`}
-            >
-              {change}
-            </Typography>
-            <Typography
-              component="span"
-              sx={{ color: "rgb(var(--muted))", fontSize: "0.75rem" }}
-            >
-              vs last month
-            </Typography>
-          </Box>
+          {title}
+        </Typography>
+        <Box
+          sx={{
+            width: "40px",
+            height: "40px",
+            borderRadius: "8px",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: iconBg,
+          }}
+        >
+          <Icon style={{ width: "20px", height: "20px", color: color }} />
         </Box>
       </Box>
-    </Paper>
+
+      <Box sx={{ mt: 2 }}>
+        <Typography
+          variant="h5"
+          component="p"
+          sx={{ fontWeight: 600, color: "rgb(var(--text))", mb: 0.5 }}
+        >
+          {value}
+        </Typography>
+        <Typography
+          sx={{
+            fontSize: "0.85rem",
+            color:
+              changeType === "increase"
+                ? "rgb(var(--success))"
+                : "rgb(var(--danger))",
+          }}
+        >
+          {change} vs. last period
+        </Typography>
+      </Box>
+    </Box>
   );
 };
 

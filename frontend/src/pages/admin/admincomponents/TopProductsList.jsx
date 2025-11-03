@@ -1,141 +1,145 @@
 import React from "react";
 import {
-  Paper,
+  Box,
   Typography,
+  Skeleton,
+  Avatar,
   List,
   ListItem,
   ListItemAvatar,
-  Avatar,
   ListItemText,
-  Box,
 } from "@mui/material";
 import { Link } from "react-router-dom";
+import { useQuery } from "react-query";
+import { fetchTopProducts } from "../../../api/admin";
 
-const defaultTopProductsData = [
-  {
-    id: 1,
-    name: "Classic Navy Blazer",
-    sales: 45,
-    price: 299.0,
-    image: "/images/placeholder-thumb.jpg",
-  },
-  {
-    id: 2,
-    name: "Silk Evening Dress",
-    sales: 32,
-    price: 459.0,
-    image: "/images/placeholder-thumb.jpg",
-  },
-  {
-    id: 3,
-    name: "Leather Oxford Shoes",
-    sales: 28,
-    price: 189.0,
-    image: "/images/placeholder-thumb.jpg",
-  },
-];
+// Helper to format currency
+const formatCurrency = (value) => {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+  }).format(value);
+};
 
-const TopProductsList = ({ products = defaultTopProductsData }) => {
+const TopProductsList = ({ dateRange }) => {
+  const { data, isLoading, error } = useQuery(
+    ["adminTopProducts", dateRange],
+    () => fetchTopProducts(dateRange)
+  );
+
+  const renderContent = () => {
+    if (isLoading) {
+      return Array.from(new Array(5)).map((_, index) => (
+        <ListItem key={index} sx={{ paddingX: 0 }}>
+          <ListItemAvatar>
+            <Skeleton
+              variant="rectangular"
+              width={48}
+              height={48}
+              sx={{ borderRadius: "8px" }}
+            />
+          </ListItemAvatar>
+          <ListItemText
+            primary={<Skeleton variant="text" width="80%" />}
+            secondary={<Skeleton variant="text" width="40%" />}
+          />
+        </ListItem>
+      ));
+    }
+
+    if (error) {
+      return (
+        <ListItem>
+          <ListItemText
+            primary={
+              <Typography color="error">Failed to load products.</Typography>
+            }
+          />
+        </ListItem>
+      );
+    }
+
+    if (!data || data.products.length === 0) {
+      return (
+        <ListItem>
+          <ListItemText
+            primary={
+              <Typography>No top products found for this period.</Typography>
+            }
+          />
+        </ListItem>
+      );
+    }
+
+    return data.products.map((product) => (
+      <ListItem
+        key={product._id}
+        sx={{
+          paddingX: 0,
+          borderBottom: "1px solid rgb(var(--border))",
+          "&:last-child": { borderBottom: "none" },
+        }}
+      >
+        <ListItemAvatar>
+          <Avatar
+            src={product.image}
+            variant="rounded"
+            sx={{ width: 48, height: 48, borderRadius: "8px" }}
+          />
+        </ListItemAvatar>
+        <ListItemText
+          primary={
+            <Link to={`/admin/products/edit/${product._id}`}>
+              <Typography
+                variant="body2"
+                sx={{
+                  fontWeight: 500,
+                  color: "rgb(var(--text))",
+                  "&:hover": { color: "rgb(var(--primary))" },
+                  textOverflow: "ellipsis",
+                  overflow: "hidden",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {product.name}
+              </Typography>
+            </Link>
+          }
+          secondary={
+            <Typography variant="body2" sx={{ color: "rgb(var(--muted))" }}>
+              {product.totalSold} sold
+            </Typography>
+          }
+        />
+        <Typography
+          variant="body2"
+          sx={{ fontWeight: 600, color: "rgb(var(--text))", ml: 2 }}
+        >
+          {formatCurrency(product.totalRevenue)}
+        </Typography>
+      </ListItem>
+    ));
+  };
+
   return (
-    <Paper
+    <Box
       sx={{
-        bgcolor: "rgb(var(--card))",
-        p: 3,
-        borderRadius: "8px",
+        backgroundColor: "rgb(var(--card))",
         border: "1px solid rgb(var(--border))",
-        boxShadow: "var(--shadow-lg)",
+        borderRadius: "12px",
+        padding: "24px",
         height: "100%",
       }}
-      className="admin-card"
     >
       <Typography
         variant="h6"
-        sx={{
-          fontWeight: "600",
-          color: "rgb(var(--text))",
-          mb: 2,
-          px: 0,
-          fontSize: "1.1rem",
-          fontFamily: "Inter, sans-serif",
-        }}
+        component="h3"
+        sx={{ fontWeight: 600, color: "rgb(var(--text))", mb: 2 }}
       >
         Top Products
       </Typography>
-      <List disablePadding>
-        {products.map((product) => (
-          <ListItem
-            key={product.id}
-            disableGutters
-            // Aligns the price text to the right, using secondaryAction
-            secondaryAction={
-              <Typography
-                sx={{
-                  fontWeight: 600,
-                  color: "rgb(var(--accent))",
-                  fontSize: "0.95rem",
-                  // Ensure the price is positioned correctly within the reserved space
-                  textAlign: "right",
-                }}
-              >
-                ${product.price.toFixed(2)}
-              </Typography>
-            }
-            // *** CRITICAL FIX: Ensure List Item reserves enough right padding (pr) ***
-            sx={{
-              py: 1.5,
-              pl: 1.5,
-              pr: 10, // <-- INCREASED PR TO 10 (80px) to prevent price overlap
-              "&:hover": { bgcolor: "rgba(var(--highlight), 0.7)" },
-              borderRadius: "6px",
-            }}
-          >
-            <ListItemAvatar sx={{ minWidth: 50 }}>
-              <Avatar
-                variant="rounded"
-                src={product.image}
-                alt={product.name}
-                sx={{
-                  width: 40,
-                  height: 40,
-                  bgcolor: "rgb(var(--highlight))",
-                  border: "1px solid rgb(var(--border))",
-                  color: "rgb(var(--text))",
-                  fontWeight: 500,
-                  fontSize: "0.9rem",
-                }}
-              >
-                {product.name ? product.name.charAt(0) : "P"}
-              </Avatar>
-            </ListItemAvatar>
-            <ListItemText
-              primary={
-                <Typography
-                  component={Link}
-                  to={`/admin/products/${product.id}`}
-                  sx={{
-                    fontWeight: 500,
-                    color: "rgb(var(--text))",
-                    fontSize: "0.9rem",
-                    textDecoration: "none",
-                    "&:hover": { color: "rgb(var(--accent))" },
-                  }}
-                >
-                  {product.name}
-                </Typography>
-              }
-              secondary={
-                <Typography
-                  sx={{ fontSize: "0.75rem", color: "rgb(var(--muted))" }}
-                >
-                  {product.sales} sales this month
-                </Typography>
-              }
-              sx={{ m: 0, p: 0, pl: 1, overflow: "hidden" }}
-            />
-          </ListItem>
-        ))}
-      </List>
-    </Paper>
+      <List sx={{ padding: 0 }}>{renderContent()}</List>
+    </Box>
   );
 };
 

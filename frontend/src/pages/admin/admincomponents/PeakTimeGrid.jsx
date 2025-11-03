@@ -1,100 +1,102 @@
 import React from "react";
-import { Box, Typography, Paper } from "@mui/material";
+import { Box, Typography, Skeleton, Grid, Tooltip } from "@mui/material";
+import { useQuery } from "react-query";
+import { fetchOrdersByHour } from "../../../api/admin";
 
-// Placeholder Data
-const heatmapData = [
-  [0.1, 0.2, 0.3, 0.2, 0.4, 0.5, 0.3],
-  [0.3, 0.4, 0.5, 0.6, 0.8, 0.7, 0.4],
-  [0.5, 0.6, 0.7, 0.8, 0.9, 0.8, 0.6],
-  [0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.7],
-  [0.2, 0.3, 0.4, 0.3, 0.5, 0.6, 0.4],
-];
-const days = ["M", "T", "W", "T", "F", "S", "S"];
-const times = ["6am", "10am", "12pm", "5pm", "8pm"];
+const PeakTimeGrid = ({ dateRange }) => {
+  const { data, isLoading, error } = useQuery(
+    ["adminOrdersByHour", dateRange],
+    () => fetchOrdersByHour(dateRange)
+  );
 
-const PeakTimeGrid = () => {
+  const hourlyData = data?.hourlyOrders || [];
+  const maxOrders = Math.max(...hourlyData.map((h) => h.orders), 0);
+
+  // Function to get opacity based on order count
+  const getOpacity = (orders) => {
+    if (maxOrders === 0) return 0.1; // Base opacity if no orders
+    return Math.max(0.1, orders / maxOrders); // Opacity from 10% to 100%
+  };
+
+  const renderContent = () => {
+    if (isLoading) {
+      return (
+        <Grid container spacing={1}>
+          {Array.from(new Array(24)).map((_, index) => (
+            <Grid item xs={2} key={index}>
+              <Skeleton
+                variant="rectangular"
+                width="100%"
+                height={40}
+                sx={{ borderRadius: "4px" }}
+              />
+            </Grid>
+          ))}
+        </Grid>
+      );
+    }
+
+    if (error) {
+      return (
+        <Typography color="error">Failed to load peak time data.</Typography>
+      );
+    }
+
+    return (
+      <Grid container spacing={1}>
+        {hourlyData.map(({ hour, orders }) => {
+          const ampm = hour < 12 ? "AM" : "PM";
+          const displayHour = hour === 0 ? 12 : hour > 12 ? hour - 12 : hour;
+          const title = `${displayHour}:00 ${ampm} - ${orders} orders`;
+
+          return (
+            <Grid item xs={2} key={hour}>
+              <Tooltip title={title} placement="top">
+                <Box
+                  sx={{
+                    width: "100%",
+                    height: "40px",
+                    backgroundColor: "rgb(var(--chart-color-4))",
+                    borderRadius: "4px",
+                    opacity: getOpacity(orders),
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    fontSize: "0.7rem",
+                    fontWeight: 500,
+                    color: "#fff",
+                  }}
+                >
+                  {/* Optionally show hour text on most opaque blocks */}
+                  {getOpacity(orders) > 0.8 ? `${displayHour}${ampm[0]}` : ""}
+                </Box>
+              </Tooltip>
+            </Grid>
+          );
+        })}
+      </Grid>
+    );
+  };
+
   return (
-    <Paper
+    <Box
       sx={{
-        bgcolor: "rgb(var(--card))",
-        p: 2.5,
-        borderRadius: "8px",
+        backgroundColor: "rgb(var(--card))",
         border: "1px solid rgb(var(--border))",
-        boxShadow: "var(--shadow-lg)",
+        borderRadius: "12px",
+        padding: "24px",
         height: "100%",
       }}
-      className="admin-card"
     >
       <Typography
         variant="h6"
-        sx={{
-          fontWeight: "600",
-          color: "rgb(var(--text))",
-          mb: 2,
-          px: 1,
-          fontSize: "1.1rem",
-        }}
+        component="h3"
+        sx={{ fontWeight: 600, color: "rgb(var(--text))", mb: 3 }}
       >
         Peak Order Times
       </Typography>
-      <Box sx={{ display: "flex", flexDirection: "column" }}>
-        <Box sx={{ display: "flex", ml: "45px", mb: 0.5 }}>
-          {days.map((day, index) => (
-            <Typography
-              key={`${day}-${index}`}
-              sx={{
-                flex: 1,
-                textAlign: "center",
-                fontSize: "0.7rem",
-                color: "rgb(var(--muted))",
-                fontWeight: 500,
-              }}
-            >
-              {day}
-            </Typography>
-          ))}
-        </Box>
-        {heatmapData.map((row, rowIndex) => (
-          <Box
-            key={times[rowIndex]}
-            sx={{ display: "flex", alignItems: "center", mb: 0.5 }}
-          >
-            <Typography
-              sx={{
-                width: "45px",
-                fontSize: "0.7rem",
-                color: "rgb(var(--muted))",
-                textAlign: "right",
-                pr: 1.5,
-                flexShrink: 0,
-              }}
-            >
-              {times[rowIndex]}
-            </Typography>
-            {row.map((value, colIndex) => (
-              <Box
-                key={`${rowIndex}-${colIndex}-${value}`}
-                sx={{
-                  flex: 1,
-                  aspectRatio: "1 / 1",
-                  bgcolor: `rgba(var(--admin-accent), ${0.1 + value * 0.9})`, // Use admin accent for heatmap
-                  borderRadius: "3px",
-                  margin: "1px",
-                  transition:
-                    "transform 0.1s ease-out, box-shadow 0.1s ease-out",
-                  "&:hover": {
-                    transform: "scale(1.1)",
-                    boxShadow: `0 0 0 1px rgba(var(--admin-accent), 0.7)`,
-                    zIndex: 1,
-                  },
-                }}
-                title={`Intensity: ${Math.round(value * 100)}%`}
-              />
-            ))}
-          </Box>
-        ))}
-      </Box>
-    </Paper>
+      {renderContent()}
+    </Box>
   );
 };
 

@@ -9,13 +9,9 @@ import {
   Menu,
   X,
   LogOut,
-  Bell,
-  Search,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
 } from "lucide-react";
-import React, { useState, useRef, useEffect } from "react"; // <-- IMPORT React and hooks
+import React, { useState, useRef, useEffect } from "react";
 import { useAuth } from "../../contexts/AuthContext";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -23,8 +19,7 @@ const EXPANDED_WIDTH = "16rem";
 const COLLAPSED_WIDTH = "4.5rem";
 
 const AdminLayout = () => {
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false); // Mobile overlay
-  // Default to collapsed on desktop
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(() =>
     window.innerWidth >= 1024 ? true : false
   );
@@ -37,19 +32,17 @@ const AdminLayout = () => {
       const mobile = window.innerWidth < 1024;
       setIsMobile(mobile);
       if (mobile) {
-        setIsSidebarOpen(false); // Close overlay on resize to mobile
-        setIsSidebarCollapsed(false); // Don't use collapse state on mobile
+        setIsSidebarOpen(false);
+        setIsSidebarCollapsed(false);
       } else {
-        setIsSidebarOpen(true); // Ensure sidebar container is visible on desktop
-        // Keep existing collapse state
+        setIsSidebarCollapsed(true);
       }
     };
     window.addEventListener("resize", handleResize);
-    handleResize(); // Run once
+    handleResize();
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  // Updated hover logic: Instant collapse on leave
   const handleMouseEnterSidebar = () => {
     clearTimeout(sidebarCollapseTimerRef.current);
     if (isSidebarCollapsed) setIsSidebarCollapsed(false);
@@ -57,37 +50,40 @@ const AdminLayout = () => {
   const handleMouseLeaveSidebar = () => {
     clearTimeout(sidebarCollapseTimerRef.current);
     if (!isMobile) {
-      setIsSidebarCollapsed(true); // Collapse instantly
+      setIsSidebarCollapsed(true);
     }
   };
-
-  // Manual toggle (only for the integrated button, which we removed)
-  // const toggleSidebarCollapse = () => {
-  //     clearTimeout(sidebarCollapseTimerRef.current);
-  //     setIsSidebarCollapsed(!isSidebarCollapsed);
-  // };
 
   const handleLogout = async () => {
     await logout();
   };
 
+  // --- Sidebar Link Definitions ---
   const sidebarLinks = [
-    { path: "/admin", icon: LayoutDashboard, label: "Dashboard", end: true },
+    // --- FIX: Point to dashboard, remove end: true ---
+    {
+      path: "/admin/dashboard",
+      icon: LayoutDashboard,
+      label: "Dashboard",
+    },
+    // --- END FIX ---
     { path: "/admin/products", icon: Package, label: "Products" },
     { path: "/admin/orders", icon: FileText, label: "Orders" },
     { path: "/admin/users", icon: Users, label: "Customers" },
     { path: "/admin/categories", icon: List, label: "Categories" },
+    { path: "/admin/settings", icon: Settings, label: "Settings" },
   ];
 
   const headerNavLinks = [
-    { path: "/admin", label: "Dashboard", end: true },
+    // --- FIX: Point to dashboard, remove end: true ---
+    { path: "/admin/dashboard", label: "Dashboard" },
+    // --- END FIX ---
     { path: "/admin/products", label: "Products" },
     { path: "/admin/orders", label: "Orders" },
     { path: "/admin/users", label: "Customers" },
-    { path: "/admin/analytics", label: "Analytics" },
   ];
 
-  const activeSidebarLinkClasses = "sidebar-active"; // Use class from App.css
+  const activeSidebarLinkClasses = "sidebar-active";
   const defaultSidebarLinkClasses =
     "text-muted hover:text-primary hover:bg-highlight";
   const activeHeaderLinkClasses =
@@ -97,7 +93,7 @@ const AdminLayout = () => {
 
   return (
     <div className="min-h-screen flex bg-primary relative overflow-x-hidden admin-layout">
-      {/* --- Sidebar --- */}
+      {/* --- 1. Sidebar --- */}
       <motion.div
         animate={{
           width: isMobile
@@ -107,18 +103,12 @@ const AdminLayout = () => {
             : isSidebarCollapsed
             ? COLLAPSED_WIDTH
             : EXPANDED_WIDTH,
+          x: isMobile ? (isSidebarOpen ? 0 : -300) : 0,
         }}
         transition={{ duration: 0.25, ease: "circOut" }}
         className={`z-50 bg-surface border-r border-[rgb(var(--border))] flex flex-col transition-transform duration-300
-                    lg:sticky lg:top-0 lg:h-screen lg:transform-none lg:transition-[width] ${
-                      isMobile
-                        ? `fixed inset-y-0 left-0 ${
-                            isSidebarOpen
-                              ? "translate-x-0 shadow-xl"
-                              : "-translate-x-full"
-                          }`
-                        : ""
-                    }`}
+                    lg:sticky lg:top-0 lg:h-screen lg:transform-none lg:transition-[width] 
+                    ${isMobile ? `fixed inset-y-0 left-0 shadow-xl` : ""}`}
         onMouseEnter={isMobile ? undefined : handleMouseEnterSidebar}
         onMouseLeave={isMobile ? undefined : handleMouseLeaveSidebar}
       >
@@ -130,13 +120,15 @@ const AdminLayout = () => {
               : "justify-between"
           }`}
         >
+          {/* Expanded Logo */}
           <Link
             to="/"
-            className={`text-xl font-bold font-display text-primary transition-opacity duration-200 whitespace-nowrap ${
-              isSidebarCollapsed && !isMobile
-                ? "opacity-0 absolute invisible"
-                : "opacity-100"
-            }`}
+            className={`text-xl font-bold font-display text-primary transition-opacity duration-200 whitespace-nowrap 
+              ${
+                isSidebarCollapsed && !isMobile
+                  ? "opacity-0 absolute invisible"
+                  : "opacity-100"
+              }`}
           >
             {" "}
             Luxe<span className="logo-secondary font-semibold">
@@ -146,22 +138,24 @@ const AdminLayout = () => {
               Admin
             </span>{" "}
           </Link>
+          {/* Collapsed Logo */}
           <Link
-            to="/"
-            className={`text-2xl font-bold font-display text-primary transition-opacity duration-200 ${
-              !isSidebarCollapsed || isMobile
-                ? "opacity-0 absolute invisible"
-                : "opacity-100"
-            }`}
+            to="/admin/dashboard" // <-- FIX: Point to dashboard
+            className={`text-2xl font-bold font-display text-primary transition-opacity duration-200 
+              ${
+                !isSidebarCollapsed || isMobile
+                  ? "opacity-0 absolute invisible"
+                  : "opacity-100"
+              }`}
           >
             {" "}
             LH{" "}
           </Link>
+          {/* Mobile Close Button */}
           <button
             onClick={() => setIsSidebarOpen(false)}
-            className={`lg:hidden p-1 text-muted hover:text-primary hover:bg-highlight rounded-full ${
-              isSidebarCollapsed ? "!hidden" : ""
-            }`}
+            className={`lg:hidden p-1 text-muted hover:text-primary hover:bg-highlight rounded-full 
+              ${!isMobile && isSidebarCollapsed ? "!hidden" : ""}`}
             aria-label="Close sidebar"
           >
             {" "}
@@ -199,13 +193,12 @@ const AdminLayout = () => {
                 >
                   {({ isActive }) => (
                     <>
-                      {/* Icon color uses --accent when active */}
                       <link.icon
                         className={`w-5 h-5 flex-shrink-0 transition-colors duration-200 ${
                           isActive
                             ? "text-accent"
                             : "text-muted group-hover:text-primary"
-                        } ${isSidebarCollapsed && !isMobile ? "!mr-0" : ""}`}
+                        }`}
                       />
                       <span
                         className={`text-sm font-medium ${
@@ -224,13 +217,14 @@ const AdminLayout = () => {
           </ul>
         </nav>
 
-        {/* User Info & Logout (Hidden when collapsed) */}
+        {/* User Info & Logout (Hidden when collapsed/mobile) */}
         <div
-          className={`p-3 border-t border-[rgb(var(--border))] bg-surface flex-shrink-0 mt-auto transition-opacity duration-200 ease-in-out ${
-            isSidebarCollapsed && !isMobile
-              ? "opacity-0 pointer-events-none invisible h-0 overflow-hidden"
-              : "opacity-100 visible h-auto"
-          }`}
+          className={`p-3 border-t border-[rgb(var(--border))] bg-surface flex-shrink-0 mt-auto transition-opacity duration-200 ease-in-out 
+            ${
+              isSidebarCollapsed && !isMobile
+                ? "opacity-0 pointer-events-none invisible h-0 overflow-hidden"
+                : "opacity-100 visible h-auto"
+            }`}
         >
           <div className="flex items-center space-x-3 mb-3 p-2 rounded-lg">
             <div className="w-8 h-8 bg-highlight border border-[rgb(var(--border))] rounded-full flex items-center justify-center flex-shrink-0">
@@ -256,11 +250,8 @@ const AdminLayout = () => {
             <span>Logout</span>
           </button>
         </div>
-
-        {/* ALL COLLAPSE/EXPAND BUTTONS REMOVED */}
-      </motion.div>{" "}
-      {/* End Sidebar */}
-      {/* --- Main Content Area --- */}
+      </motion.div>
+      {/* --- 2. Main Content Area --- */}
       <motion.div
         animate={{
           marginLeft: isMobile
@@ -270,16 +261,13 @@ const AdminLayout = () => {
             : EXPANDED_WIDTH,
         }}
         transition={{ duration: 0.25, ease: "circOut" }}
-        className="flex-1 flex flex-col bg-primary min-w-0" // Use main --bg
+        className="flex-1 flex flex-col bg-primary min-w-0"
       >
-        {/*
-         ***** THE STRAY COMMENT IS GONE FROM HERE *****
-         */}
-
         {/* Header Bar */}
         <header className="sticky top-0 z-30 h-20 bg-surface border-b border-[rgb(var(--border))] flex items-center px-6 flex-shrink-0 shadow-sm">
           <div className="flex items-center justify-between w-full">
             <div className="flex items-center">
+              {/* Mobile Menu Button */}
               <button
                 onClick={() => setIsSidebarOpen(true)}
                 className="lg:hidden p-2 -ml-2 mr-4 text-muted hover:text-primary"
@@ -287,6 +275,7 @@ const AdminLayout = () => {
               >
                 <Menu className="w-6 h-6" />
               </button>
+              {/* Desktop Navigation */}
               <nav className="hidden md:flex items-center space-x-1">
                 {" "}
                 {headerNavLinks.map((link) => (
@@ -308,8 +297,8 @@ const AdminLayout = () => {
                 ))}{" "}
               </nav>
             </div>
+            {/* User Avatar/Role Display */}
             <div className="flex items-center space-x-3">
-              {/* Admin avatar uses main gold accent */}
               <div className="flex items-center space-x-2 cursor-pointer group relative">
                 {" "}
                 <span className="flex items-center justify-center w-8 h-8 rounded-full bg-accent text-btn-text text-sm font-semibold uppercase">
@@ -336,7 +325,7 @@ const AdminLayout = () => {
           reserved.
         </footer>
       </motion.div>
-      {/* Mobile Overlay */}
+      {/* 3. Mobile Overlay Backdrop */}
       <AnimatePresence>
         {" "}
         {isSidebarOpen && isMobile && (

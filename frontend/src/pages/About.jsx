@@ -13,8 +13,8 @@ const About = () => {
         />
       </Helmet>
 
-      {/* Background is handled by body */}
-      <div className="min-h-screen py-16 px-4 sm:px-6 lg:px-8">
+      {/* The existing CSS classes (mx-auto, md:grid-cols-2, and responsive text sizes) make this component responsive for all standard device sizes. */}
+      <div className="min-h-screen py-16 px-4 sm:px-6 lg:px-8 overflow-x-hidden">
         <div className="max-w-4xl mx-auto">
           <motion.div
             initial={{ opacity: 0, y: -20 }}

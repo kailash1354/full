@@ -18,9 +18,9 @@ import {
   EyeOff,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import RichTextEditor from "./RichTextEditor"; // Assuming path is correct
+import RichTextEditor from "./RichTextEditor";
 import toast from "react-hot-toast";
-import LoadingSpinner from "../UI/LoadingSpinner"; // Assuming path
+import LoadingSpinner from "../UI/LoadingSpinner";
 
 // --- Slugify Function ---
 const slugify = (text) => {
@@ -33,7 +33,7 @@ const slugify = (text) => {
     .replace(/^-+|-+$/g, "");
 };
 
-// --- Mock Data/Helpers ---
+// --- Mock Data/Helpers (Using placeholder structure for robustness) ---
 const MOCK_CATEGORIES = [
   {
     _id: "1",
@@ -81,7 +81,6 @@ const FormLabel = ({ htmlFor, children, icon: Icon, className = "" }) => (
   </label>
 );
 const FormError = ({ children }) => <p className="form-error">{children}</p>;
-// Add CSS for .form-label, .form-error, .input in your global CSS
 
 const AdvancedProductModal = ({
   isOpen,
@@ -89,8 +88,21 @@ const AdvancedProductModal = ({
   productToEdit,
   onSubmit,
   isSaving,
+  categories = MOCK_CATEGORIES, // Use actual categories if provided
 }) => {
   const isEditing = !!productToEdit;
+
+  // Helper to safely access product properties
+  const safeAccess = (path, defaultValue = undefined) => {
+    let current = productToEdit;
+    if (!current) return defaultValue;
+    const parts = path.split(".");
+    for (const part of parts) {
+      if (current === undefined || current === null) return defaultValue;
+      current = current[part];
+    }
+    return current !== undefined ? current : defaultValue;
+  };
 
   const {
     register,
@@ -103,42 +115,36 @@ const AdvancedProductModal = ({
     formState: { errors },
   } = useForm({
     defaultValues: useMemo(() => {
-      const isEditingMode = !!productToEdit;
+      const stockQuantity = safeAccess("inventory.quantity", 0);
+
       return {
-        name: productToEdit?.name || "",
-        description: productToEdit?.description || "",
-        category:
-          productToEdit?.category?.slug || MOCK_CATEGORIES[0]?.slug || "",
-        subcategory: productToEdit?.subcategory || "",
-        price: productToEdit?.price || 0,
-        discount: productToEdit?.discount || 0,
-        stock: productToEdit?.stock || 0,
-        isAvailable:
-          productToEdit?.isAvailable !== undefined
-            ? productToEdit.isAvailable
-            : true,
-        colors: productToEdit?.colors || [],
-        sizes: productToEdit?.sizes || [],
+        name: safeAccess("name", ""),
+        description: safeAccess("description", ""),
+        category: safeAccess("category._id", safeAccess("category", "")),
+        subcategory: safeAccess("subcategory", ""),
+        price: safeAccess("price", 0),
+        discount: safeAccess("discount", 0),
+        stock: stockQuantity, // Mapped from inventory.quantity
+        isAvailable: safeAccess("isAvailable", stockQuantity > 0),
+        colors: safeAccess("colors", []),
+        sizes: safeAccess("sizes", []),
         images:
-          productToEdit?.images?.map((img) => ({
+          safeAccess("images", [])?.map((img, index) => ({
             url: img.url,
             isNew: false,
             file: null,
-            publicId: img.publicId || generateUniqueId("existing"),
+            // We map public_id to publicId here for consistency
+            publicId: img.public_id || generateUniqueId(`existing-${index}`),
           })) || [],
-        status: productToEdit?.status || "published",
-        showQuantityLeft: isEditingMode
-          ? productToEdit?.showQuantityLeft !== undefined
-            ? productToEdit.showQuantityLeft
-            : true
-          : false,
-        slug: productToEdit?.slug || "",
+        status: safeAccess("status", "draft"),
+        showQuantityLeft: safeAccess("showQuantityLeft", true),
+        slug: safeAccess("slug", ""),
       };
     }, [productToEdit]),
   });
 
   const [customColorInput, setCustomColorInput] = useState("");
-  const [price, discount, categorySlug, productName] = watch([
+  const [price, discount, categoryId, productName] = watch([
     "price",
     "discount",
     "category",
@@ -153,10 +159,15 @@ const AdvancedProductModal = ({
     if (d < 0 || d >= 100) return p.toFixed(2);
     return (p - p * (d / 100)).toFixed(2);
   }, [price, discount]);
-  const getSubcategories = useMemo(
-    () =>
-      MOCK_CATEGORIES.find((c) => c.slug === categorySlug)?.subcategories || [],
-    [categorySlug]
+
+  const primaryCategories = useMemo(
+    () => categories.filter((c) => !c.parent),
+    [categories]
+  );
+
+  const subCategories = useMemo(
+    () => categories.filter((sub) => sub.parent?._id === categoryId),
+    [categoryId, categories]
   );
 
   useEffect(() => {
@@ -164,7 +175,7 @@ const AdvancedProductModal = ({
       const defaultFormValues = {
         name: "",
         description: "",
-        category: MOCK_CATEGORIES[0]?.slug || "",
+        category: categories.find((c) => !c.parent)?._id || "",
         subcategory: "",
         price: 0,
         discount: 0,
@@ -173,45 +184,42 @@ const AdvancedProductModal = ({
         colors: [],
         sizes: [],
         images: [],
-        status: "published",
+        status: "draft",
         showQuantityLeft: false,
         slug: "",
       };
       if (isEditing && productToEdit) {
+        const stockQuantity = safeAccess("inventory.quantity", 0);
+
         reset({
           ...defaultFormValues,
-          name: productToEdit.name || "",
-          description: productToEdit.description || "",
-          category: productToEdit.category?.slug || "",
-          subcategory: productToEdit.subcategory || "",
-          price: productToEdit.price || 0,
-          discount: productToEdit.discount || 0,
-          stock: productToEdit.stock || 0,
-          isAvailable:
-            productToEdit.isAvailable !== undefined
-              ? productToEdit.isAvailable
-              : (productToEdit.stock || 0) > 0,
-          colors: productToEdit.colors || [],
-          sizes: productToEdit.sizes || [],
+          name: safeAccess("name", ""),
+          description: safeAccess("description", ""),
+          category: safeAccess("category._id", ""),
+          subcategory: safeAccess("subcategory", ""),
+          price: safeAccess("price", 0),
+          discount: safeAccess("discount", 0),
+          stock: stockQuantity,
+          isAvailable: safeAccess("isAvailable", stockQuantity > 0),
+          colors: safeAccess("colors", []),
+          sizes: safeAccess("sizes", []),
+          // Reset maps public_id to publicId
           images:
-            productToEdit.images?.map((img) => ({
+            safeAccess("images", [])?.map((img, index) => ({
               url: img.url,
               isNew: false,
               file: null,
-              publicId: img.publicId || generateUniqueId("existing"),
+              publicId: img.public_id || generateUniqueId(`existing-${index}`),
             })) || [],
-          status: productToEdit.status || "published",
-          showQuantityLeft:
-            productToEdit.showQuantityLeft !== undefined
-              ? productToEdit.showQuantityLeft
-              : true,
-          slug: productToEdit.slug || "",
+          status: safeAccess("status", "draft"),
+          showQuantityLeft: safeAccess("showQuantityLeft", true),
+          slug: safeAccess("slug", ""),
         });
       } else {
         reset(defaultFormValues);
       }
     }
-  }, [productToEdit, isEditing, isOpen, reset]);
+  }, [productToEdit, isEditing, isOpen, reset, categories]);
 
   const handleColorToggle = (colorName) => {
     const c = getValues("colors") || [];
@@ -232,19 +240,12 @@ const AdvancedProductModal = ({
     else toast.error("Enter a color name or hex value.");
   };
 
-  // --- FINAL ATTEMPT: Image Upload ---
+  // --- Image Upload ---
   const handleImageChange = (e) => {
     const files = Array.from(e.target.files);
     const currentImagesValue = getValues("images") || [];
     const maxUploads = 5 - currentImagesValue.length;
     const filesToProcess = files.slice(0, maxUploads);
-
-    console.log("[handleImageChange] Files selected:", files.length);
-    console.log(
-      "[handleImageChange] Current images count:",
-      currentImagesValue.length
-    );
-    console.log("[handleImageChange] Files to process:", filesToProcess.length);
 
     if (filesToProcess.length === 0) {
       if (files.length > 0) toast.error("Max 5 images allowed.");
@@ -252,7 +253,6 @@ const AdvancedProductModal = ({
       return;
     }
 
-    // Process files synchronously into a new array
     const newImagesToAdd = filesToProcess
       .map((file) => {
         if (file.size > 5 * 1024 * 1024) {
@@ -260,105 +260,91 @@ const AdvancedProductModal = ({
           return null;
         }
         const uniqueId = generateUniqueId("new");
-        console.log(
-          `[handleImageChange] Generated ID for ${file.name}: ${uniqueId}`
-        );
         return {
-          url: URL.createObjectURL(file), // Use object URL
+          url: URL.createObjectURL(file), // This creates the 'blob:' URL
           file: file,
           isNew: true,
           publicId: uniqueId,
         };
       })
-      .filter(Boolean); // Remove nulls from oversized files
+      .filter(Boolean);
 
-    console.log(
-      "[handleImageChange] New image objects created:",
-      newImagesToAdd.length
-    );
-
-    // Combine current images and new images *before* setting state
     if (newImagesToAdd.length > 0) {
       const updatedImages = [...currentImagesValue, ...newImagesToAdd];
-      console.log(
-        "[handleImageChange] Updating state with combined array:",
-        updatedImages.map((img) => img.publicId)
-      );
       setValue("images", updatedImages, { shouldDirty: true });
     }
 
-    e.target.value = null; // Clear input
+    e.target.value = null;
   };
 
-  // --- FINAL ATTEMPT: Image Deletion ---
+  // --- Image Deletion ---
   const removeImage = (publicIdToRemove) => {
-    console.log("[removeImage] Request to remove ID:", publicIdToRemove);
     const currentImagesValue = getValues("images") || [];
-    console.log(
-      "[removeImage] Current IDs:",
-      currentImagesValue.map((img) => img.publicId)
-    );
-
     const imageToRemove = currentImagesValue.find(
       (img) => img.publicId === publicIdToRemove
     );
 
     if (!imageToRemove) {
-      console.warn("[removeImage] Image not found with ID:", publicIdToRemove);
       toast.error("Error removing image. Please try again.");
-      return; // Exit if not found
+      return;
     }
 
-    // Filter out the image
     const updatedImages = currentImagesValue.filter(
       (img) => img.publicId !== publicIdToRemove
     );
 
-    console.log(
-      "[removeImage] IDs after filtering:",
-      updatedImages.map((img) => img.publicId)
-    );
-
-    // Update the form state
     setValue("images", updatedImages, { shouldDirty: true });
-    console.log("[removeImage] State update successful.");
 
-    // Clean up blob URL
     if (imageToRemove.url && imageToRemove.url.startsWith("blob:")) {
       URL.revokeObjectURL(imageToRemove.url);
-      console.log("[removeImage] Revoked Object URL:", imageToRemove.url);
     }
   };
 
   const handleModalSubmit = (data) => {
-    /* ... submit logic ... */ const slug =
+    const slug =
       data.slug?.trim() || slugify(data.name || `product-${Date.now()}`);
+
+    // 1. Prepare image data for submission
     const imagesForSubmission = (data.images || [])
       .filter((i) => i && i.url)
       .map((i) => ({
         url: i.url,
-        publicId: i.publicId,
+        public_id: i.publicId,
         file: i.isNew ? i.file : undefined,
         isNew: i.isNew,
       }));
+
+    // 2. Separate new files from the rest (for the POST /images endpoint)
+    const newImageFiles = imagesForSubmission
+      .filter((img) => img.isNew)
+      .map((img) => img.file);
+
+    // 3. Create the final data object to send
     const final = {
       ...data,
       price: parseFloat(data.price) || 0,
       discount: parseFloat(data.discount) || 0,
-      stock: parseInt(data.stock, 10) || 0,
+      inventory: {
+        quantity: parseInt(data.stock, 10) || 0,
+        trackQuantity: true,
+      },
       finalPrice: parseFloat(finalPrice) || 0,
-      isAvailable:
-        data.isAvailable !== undefined
-          ? data.isAvailable
-          : (parseInt(data.stock, 10) || 0) > 0,
+      isAvailable: data.isAvailable,
       slug: slug,
-      images: imagesForSubmission,
+      newImageFiles: newImageFiles, // Pass new files to the save handler
       _id: productToEdit?._id,
+      category: data.category,
     };
+
+    // Clean up unnecessary top-level properties before submission
+    delete final.stock;
+    delete final.images; // <-- THIS IS THE FIX. Stops 'blob:' URLs from being sent.
+
     onSubmit(final);
   };
+
   const onError = (formErrors) => {
-    /* ... error handling ... */ console.error("Form Errors:", formErrors);
+    console.error("Form Errors:", formErrors);
     const k = Object.keys(formErrors)[0];
     let m = "Please fix the form errors.";
     if (k && formErrors[k]?.message) m = formErrors[k].message;
@@ -511,17 +497,19 @@ const AdvancedProductModal = ({
                   >
                     {" "}
                     <option value="">Select...</option>{" "}
-                    {MOCK_CATEGORIES.map((c) => (
-                      <option key={c._id} value={c.slug}>
-                        {" "}
-                        {c.name}{" "}
-                      </option>
-                    ))}{" "}
+                    {categories
+                      .filter((c) => !c.parent)
+                      .map((c) => (
+                        <option key={c._id} value={c._id}>
+                          {" "}
+                          {c.name}{" "}
+                        </option>
+                      ))}{" "}
                   </select>{" "}
                   {errors.category && (
                     <FormError>{errors.category.message}</FormError>
                   )}{" "}
-                  {getSubcategories.length > 0 && (
+                  {subCategories.length > 0 && (
                     <div className="mt-4">
                       {" "}
                       <FormLabel htmlFor="subcategory">
@@ -540,13 +528,13 @@ const AdvancedProductModal = ({
                       >
                         {" "}
                         <option value="">Select (Optional)...</option>{" "}
-                        {getSubcategories.map((s) => (
+                        {subCategories.map((s) => (
                           <option
-                            key={s}
-                            value={s.toLowerCase().replace(/\s/g, "-")}
+                            key={s._id} // FIX: Use subcategory ID as key
+                            value={s._id}
                           >
                             {" "}
-                            {s}{" "}
+                            {s.name}{" "}
                           </option>
                         ))}{" "}
                       </select>{" "}
@@ -668,8 +656,8 @@ const AdvancedProductModal = ({
                       }}
                     >
                       {" "}
-                      <option value="published">Published (Live)</option>{" "}
                       <option value="draft">Draft (Hidden)</option>{" "}
+                      <option value="active">Published (Live)</option>{" "}
                       <option value="archived">Archived</option>{" "}
                     </select>{" "}
                   </div>{" "}
@@ -853,13 +841,13 @@ const AdvancedProductModal = ({
             <AnimatePresence>
               {currentImages && currentImages.length > 0 && (
                 <motion.div
-                  layout // Enable layout animation on the container
+                  layout
                   className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-3"
                 >
                   {currentImages.map((img) => (
                     <motion.div
-                      key={img.publicId} // CRITICAL: Use the unique publicId
-                      layout // Animate layout changes for each item
+                      key={img.publicId}
+                      layout
                       initial={{ opacity: 0, scale: 0.8 }}
                       animate={{ opacity: 1, scale: 1 }}
                       exit={{ opacity: 0, scale: 0.8 }}
@@ -867,14 +855,23 @@ const AdvancedProductModal = ({
                         type: "spring",
                         stiffness: 300,
                         damping: 25,
-                      }} // Smoother animation
+                      }}
                       className="relative group aspect-square rounded-lg overflow-hidden shadow"
                     >
                       <img
-                        src={img.url}
+                        // --- FIX 2: Check for blob: URL ---
+                        // This shows local file previews (blob:) instantly
+                        // and cache-busts remote Cloudinary URLs.
+                        src={
+                          img.url
+                            ? img.url.startsWith("blob:")
+                              ? img.url // Don't cache-bust blob URLs
+                              : `${img.url}?v=${new Date().getTime()}` // Cache-bust Cloudinary URLs
+                            : "/images/placeholder.jpg"
+                        }
+                        // --- END OF FIX 2 ---
                         alt={`Preview ${img.publicId}`}
                         className="w-full h-full object-cover border border-border dark:border-dark-border/50 rounded-lg"
-                        // Clean up blob URL when component unmounts or img.url changes
                         onLoad={(e) => {
                           if (
                             img.url.startsWith("blob:") &&
@@ -890,17 +887,15 @@ const AdvancedProductModal = ({
                       />
                       <button
                         type="button"
-                        // Ensure this calls the correct function with the unique ID
                         onClick={(e) => {
-                          e.stopPropagation(); // Prevent potential parent clicks
+                          e.stopPropagation();
                           removeImage(img.publicId);
                         }}
-                        className="absolute top-1 right-1 p-1 bg-red-600/90 text-white rounded-full shadow-md opacity-0 group-hover:opacity-100 transition-opacity duration-200 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-1 focus:ring-offset-card hover:bg-red-700 z-10" // Added z-index
+                        className="absolute top-1 right-1 p-1 bg-red-600/90 text-white rounded-full shadow-md opacity-0 group-hover:opacity-100 transition-opacity duration-200 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-1 focus:ring-offset-card hover:bg-red-700 z-10"
                         aria-label="Remove image"
                       >
                         <Trash2 size={12} />
                       </button>
-                      {/* Subtle overlay on hover */}
                       <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none rounded-lg"></div>
                     </motion.div>
                   ))}
@@ -914,11 +909,10 @@ const AdvancedProductModal = ({
               control={control}
               rules={{
                 validate: (value) =>
-                  value?.length > 0 || "At least one image is required",
+                  (Array.isArray(value) && value.length > 0) ||
+                  "At least one image is required",
               }}
-              render={(
-                { fieldState: { error } } // Get error state directly
-              ) => (
+              render={({ fieldState: { error } }) => (
                 <>
                   <label
                     className={`mt-4 flex flex-col items-center justify-center w-full h-36 border-2 border-dashed rounded-xl cursor-pointer transition-colors duration-200 ${
@@ -945,9 +939,9 @@ const AdvancedProductModal = ({
                       type="file"
                       accept="image/png, image/jpeg, image/jpg"
                       multiple
-                      onChange={handleImageChange} // Use the robust handler
+                      onChange={handleImageChange}
                       className="hidden"
-                      disabled={isSaving || (currentImages?.length || 0) >= 5} // Use watched state for disabled check
+                      disabled={isSaving || (currentImages?.length || 0) >= 5}
                     />
                   </label>
                   {error && <FormError>{error.message}</FormError>}
@@ -1044,7 +1038,7 @@ const SizeChip = ({ size, selected, onChange }) => (
     className={`flex items-center justify-center min-w-[40px] h-9 px-3 border rounded-lg cursor-pointer transition-all font-medium text-sm shadow-sm ${
       selected
         ? "border-accent dark:border-dark-accent bg-accent text-white dark:bg-dark-accent dark:text-white ring-1 ring-accent dark:ring-dark-accent ring-offset-1 ring-offset-surface dark:ring-offset-dark-surface"
-        : "border-border dark:border-dark-border text-muted dark:text-dark-muted bg-surface dark:bg-dark-surface hover:border-gray-400 dark:hover:border-gray-500 hover:text-primary dark:hover:text-dark-primary"
+        : "border-border dark:border-dark-border text-muted dark:text-dark-muted bg-surface dark:bg-dark-surface hover:border-gray-400 dark:hover:border-gray-500"
     }`}
   >
     {" "}

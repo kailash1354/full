@@ -1,236 +1,205 @@
-import React from "react";
-import { Helmet } from "react-helmet-async";
-import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
+import React, { useState, useEffect, useCallback } from "react";
 import {
-  Eye,
-  Plus,
-  Settings as StoreSettings,
-  MessageSquare,
-  BarChart2,
-  Edit,
-} from "lucide-react";
+  Container,
+  Typography,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  Paper,
+  CircularProgress,
+  Alert,
+  Box,
+  Select,
+  MenuItem,
+  FormControl,
+} from "@mui/material";
+import { toast } from "react-hot-toast"; // Assuming you use react-hot-toast
+import adminAPI from "../../api/admin"; // Import our new admin API
+import Pagination from "../../components/UI/Pagination"; // Using your pagination component
 
-// Placeholder Data
-const recentOrdersData = [
-  {
-    id: "ORD-2024-001",
-    customer: "John Doe",
-    total: 299.0,
-    status: "Delivered",
-    statusColor:
-      "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400 border border-green-300 dark:border-green-700",
-  }, // Added border
-  {
-    id: "ORD-2024-002",
-    customer: "Jane Smith",
-    total: 189.0,
-    status: "Processing",
-    statusColor:
-      "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400 border border-yellow-300 dark:border-yellow-700",
-  },
-  {
-    id: "ORD-2024-003",
-    customer: "Mike Johnson",
-    total: 458.0,
-    status: "Shipped",
-    statusColor:
-      "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400 border border-blue-300 dark:border-blue-700",
-  },
-  {
-    id: "ORD-2024-004",
-    customer: "Sarah Lee",
-    total: 75.5,
-    status: "Delivered",
-    statusColor:
-      "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400 border border-green-300 dark:border-green-700",
-  },
-  {
-    id: "ORD-2024-005",
-    customer: "David Chen",
-    total: 550.0,
-    status: "Cancelled",
-    statusColor:
-      "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400 border border-red-300 dark:border-red-700",
-  }, // Added Cancelled
-];
+// Helper function to format the date
+const formatDate = (dateString) => {
+  return new Date(dateString).toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
+};
 
-const quickActionsData = [
-  { label: "Add New Product", icon: Plus, path: "/admin/products/new" },
-  { label: "Manage Orders", icon: Edit, path: "/admin/orders" }, // Should link to a more detailed orders page
-  { label: "Customer Support", icon: MessageSquare, path: "#" }, // Placeholder path
-  { label: "View Analytics", icon: BarChart2, path: "#" }, // Placeholder path
-  { label: "Store Settings", icon: StoreSettings, path: "/admin/settings" },
-];
+// Helper function to format currency
+const formatCurrency = (amount) => {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD", // Change to your default currency
+  }).format(amount);
+};
 
-// Reusable Status Badge
-const StatusBadge = ({ text, colorClasses }) => (
-  <span
-    className={`px-2.5 py-1 rounded-full text-xs font-semibold ${colorClasses}`}
-  >
-    {" "}
-    {/* Increased py */}
-    {text}
-  </span>
-);
+const AdminOrders = () => {
+  const [orders, setOrders] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(0);
 
-const Orders = () => {
+  // Memoized fetch function
+  const fetchOrders = useCallback(async (currentPage) => {
+    setLoading(true);
+    setError(null);
+    try {
+      // Fetch data using our adminAPI
+      const data = await adminAPI.getAllOrders(currentPage, 10); // 10 orders per page
+
+      // Assuming API returns { orders: [], totalPages: 0, currentPage: 0 }
+      if (data.orders) {
+        setOrders(data.orders);
+        setTotalPages(data.totalPages);
+        setPage(data.currentPage);
+      } else {
+        // Handle cases where data might be just an array (fallback)
+        setOrders(data);
+        setTotalPages(1); // Default to 1 page if no pagination data
+      }
+    } catch (err) {
+      console.error("Error fetching orders:", err);
+      setError(err.response?.data?.message || "Failed to fetch orders.");
+      toast.error("Failed to fetch orders");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  // Initial data fetch on component mount
+  useEffect(() => {
+    fetchOrders(page);
+  }, [fetchOrders, page]);
+
+  // Handler for changing order status
+  const handleStatusChange = async (orderId, newStatus) => {
+    try {
+      // Call the API to update the status
+      const updatedOrder = await adminAPI.updateOrderStatus(orderId, newStatus);
+
+      // Update the status in our local state
+      setOrders((prevOrders) =>
+        prevOrders.map((order) =>
+          order._id === orderId ? { ...order, status: newStatus } : order
+        )
+      );
+      toast.success("Order status updated!");
+    } catch (err) {
+      console.error("Error updating status:", err);
+      toast.error(err.response?.data?.message || "Failed to update status.");
+    }
+  };
+
+  // Handler for changing page
+  const handlePageChange = (event, value) => {
+    setPage(value);
+  };
+
+  // Render loading state
+  if (loading) {
+    return (
+      <Container sx={{ display: "flex", justifyContent: "center", mt: 5 }}>
+        <CircularProgress />
+      </Container>
+    );
+  }
+
+  // Render error state
+  if (error) {
+    return (
+      <Container>
+        <Alert severity="error" sx={{ mt: 3 }}>
+          {error}
+        </Alert>
+      </Container>
+    );
+  }
+
+  // Render main content
   return (
-    <>
-      <Helmet>
-        <title>Admin Orders - Luxe Heritage</title>
-      </Helmet>
+    <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
+      <Typography variant="h4" gutterBottom>
+        Manage Orders
+      </Typography>
 
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.5 }}
-      >
-        {/* Header can be removed if using AdminLayout header */}
-        {/* <h1 className="text-3xl font-bold text-primary mb-8">Order Management</h1> */}
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8 items-start">
-          {/* Recent Orders Table */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1, duration: 0.5 }}
-            className="lg:col-span-2 bg-card p-6 rounded-xl border border-[rgb(var(--border))]" // Increased padding
-          >
-            <div className="flex justify-between items-center mb-5">
-              {" "}
-              {/* Increased margin */}
-              <h2 className="text-xl font-semibold text-primary">
-                Recent Orders
-              </h2>{" "}
-              {/* Increased size */}
-              <Link
-                to="/admin/orders/all"
-                className="text-sm font-medium text-accent hover:text-accent-2"
-              >
-                View All
-              </Link>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-[rgb(var(--border))]">
-                <thead className="bg-transparent">
-                  {" "}
-                  {/* Removed highlight bg */}
-                  <tr>
-                    <th
-                      scope="col"
-                      className="px-4 py-3.5 text-left text-xs font-semibold text-muted uppercase tracking-wider"
+      {orders.length === 0 ? (
+        <Typography>No orders found.</Typography>
+      ) : (
+        <TableContainer component={Paper}>
+          <Table>
+            <TableHead>
+              <TableRow>
+                <TableCell>Order ID</TableCell>
+                <TableCell>Customer</TableCell>
+                <TableCell>Date</TableCell>
+                <TableCell>Total</TableCell>
+                <TableCell>Status</TableCell>
+                <TableCell>Items</TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {orders.map((order) => (
+                <TableRow key={order._id}>
+                  <TableCell>
+                    <Typography
+                      variant="body2"
+                      component="div"
+                      sx={{ wordBreak: "break-all" }}
                     >
-                      Order ID
-                    </th>{" "}
-                    {/* Increased py */}
-                    <th
-                      scope="col"
-                      className="px-4 py-3.5 text-left text-xs font-semibold text-muted uppercase tracking-wider"
-                    >
-                      Customer
-                    </th>
-                    <th
-                      scope="col"
-                      className="px-4 py-3.5 text-left text-xs font-semibold text-muted uppercase tracking-wider"
-                    >
-                      Total
-                    </th>
-                    <th
-                      scope="col"
-                      className="px-4 py-3.5 text-left text-xs font-semibold text-muted uppercase tracking-wider"
-                    >
-                      Status
-                    </th>
-                    <th
-                      scope="col"
-                      className="px-4 py-3.5 text-left text-xs font-semibold text-muted uppercase tracking-wider"
-                    >
-                      Action
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="bg-card divide-y divide-[rgb(var(--border))]">
-                  {recentOrdersData.map((order) => (
-                    <tr
-                      key={order.id}
-                      className="hover:bg-highlight transition-colors duration-150"
-                    >
-                      <td className="px-4 py-4 whitespace-nowrap text-sm font-medium text-primary">
-                        {order.id}
-                      </td>{" "}
-                      {/* Increased py */}
-                      <td className="px-4 py-4 whitespace-nowrap text-sm text-muted">
-                        {order.customer}
-                      </td>
-                      <td className="px-4 py-4 whitespace-nowrap text-sm text-primary font-medium">
-                        ${order.total.toFixed(2)}
-                      </td>{" "}
-                      {/* Bolder price */}
-                      <td className="px-4 py-4 whitespace-nowrap text-sm">
-                        <StatusBadge
-                          text={order.status}
-                          colorClasses={order.statusColor}
-                        />
-                      </td>
-                      <td className="px-4 py-4 whitespace-nowrap text-sm">
-                        <Link
-                          to={`/admin/orders/${order.id}`}
-                          className="text-accent hover:text-accent-2 inline-flex items-center font-medium"
-                        >
-                          {" "}
-                          {/* Bolder link */}
-                          <Eye className="w-4 h-4 mr-1.5" /> View
-                        </Link>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              {/* Add Pagination if needed */}
-            </div>
-          </motion.div>
-
-          {/* Quick Actions Card */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2, duration: 0.5 }}
-            className="bg-card p-6 rounded-xl border border-[rgb(var(--border))]" // Increased padding
-          >
-            <h2 className="text-xl font-semibold text-primary mb-5 border-b border-[rgb(var(--border))] pb-3">
-              Quick Actions
-            </h2>{" "}
-            {/* Increased size/margin */}
-            <div className="space-y-3">
-              {quickActionsData.map((action, index) => (
-                <Link
-                  key={index}
-                  to={action.path}
-                  className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors duration-200 group ${
-                    // Added group
-                    index === 0
-                      ? "bg-accent text-btn-text hover:bg-accent-2 shadow-sm"
-                      : "bg-highlight hover:bg-[rgba(var(--border),0.5)] text-primary"
-                  }`}
-                >
-                  <action.icon
-                    className={`w-5 h-5 flex-shrink-0 transition-colors duration-200 ${
-                      index === 0
-                        ? "text-inherit"
-                        : "text-muted group-hover:text-primary"
-                    }`}
-                  />{" "}
-                  {/* Icon color change on hover */}
-                  <span className="text-sm font-medium">{action.label}</span>
-                </Link>
+                      {order._id}
+                    </Typography>
+                  </TableCell>
+                  <TableCell>
+                    {order.user?.firstName || "Guest"}{" "}
+                    {order.user?.lastName || ""}
+                    <br />
+                    <Typography variant="caption" color="textSecondary">
+                      {order.user?.email || order.shippingAddress?.email}
+                    </Typography>
+                  </TableCell>
+                  <TableCell>{formatDate(order.createdAt)}</TableCell>
+                  <TableCell>{formatCurrency(order.totalPrice)}</TableCell>
+                  <TableCell>
+                    <FormControl size="small" sx={{ minWidth: 120 }}>
+                      <Select
+                        value={order.status}
+                        onChange={(e) =>
+                          handleStatusChange(order._id, e.target.value)
+                        }
+                      >
+                        <MenuItem value="Pending">Pending</MenuItem>
+                        <MenuItem value="Processing">Processing</MenuItem>
+                        <MenuItem value="Shipped">Shipped</MenuItem>
+                        <MenuItem value="Delivered">Delivered</MenuItem>
+                        <MenuItem value="Cancelled">Cancelled</MenuItem>
+                      </Select>
+                    </FormControl>
+                  </TableCell>
+                  <TableCell>{order.orderItems.length}</TableCell>
+                </TableRow>
               ))}
-            </div>
-          </motion.div>
-        </div>
-      </motion.div>
-    </>
+            </TableBody>
+          </Table>
+        </TableContainer>
+      )}
+
+      {/* Pagination Controls */}
+      {totalPages > 1 && (
+        <Box sx={{ display: "flex", justifyContent: "center", mt: 4 }}>
+          <Pagination
+            count={totalPages}
+            page={page}
+            onChange={handlePageChange}
+          />
+        </Box>
+      )}
+    </Container>
   );
 };
 
-export default Orders;
+export default AdminOrders;

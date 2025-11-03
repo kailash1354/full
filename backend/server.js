@@ -1,3 +1,4 @@
+// backend/server.js
 import express from "express";
 import mongoose from "mongoose";
 import cors from "cors";
@@ -20,10 +21,10 @@ import wishlistRoutes from "./routes/wishlist.routes.js";
 import adminRoutes from "./routes/admin.routes.js";
 import uploadRoutes from "./routes/upload.routes.js";
 import paymentRoutes from "./routes/payment.routes.js";
+import lookbookRoutes from "./routes/lookbook.routes.js"; // <-- NEW IMPORT
 
 // Import middleware
-import { errorHandler } from "./middleware/errorHandler.js";
-import notFound from "./middleware/notFound.js";
+import { errorHandler, notFound } from "./middleware/errorHandler.js";
 import authMiddleware from "./middleware/auth.js";
 
 // Import config
@@ -35,9 +36,27 @@ dotenv.config();
 
 // Initialize express app
 const app = express();
+
+// --- ADD THIS MIDDLEWARE ---
+// This prevents the browser from caching API responses (i.e., stops 304 Not Modified)
+// THIS MUST BE NEAR THE TOP, BEFORE CORS AND OTHER MIDDLEWARE
+app.use((req, res, next) => {
+  if (req.path.startsWith("/api/")) {
+    res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+    res.setHeader("Pragma", "no-cache");
+    res.setHeader("Expires", "0");
+  }
+  next();
+});
+// --- END OF NEW MIDDLEWARE ---
+
+// --- FIX: SET ROUTING TO BE CASE-INSENSITIVE ---
+app.set("case sensitive routing", false);
+// --- END FIX ---
+
 const server = createServer(app);
 
-// CORS configuration - MUST BE FIRST
+// CORS configuration
 const corsOptions = {
   origin: function (origin, callback) {
     const allowedOrigins = [
@@ -117,7 +136,7 @@ app.use(morgan(process.env.NODE_ENV === "production" ? "combined" : "dev"));
 // Initialize Cloudinary
 cloudinaryConfig();
 
-// API routes - CORS is already applied globally
+// API routes
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/products", productRoutes);
@@ -127,6 +146,7 @@ app.use("/api/wishlist", wishlistRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/upload", uploadRoutes);
 app.use("/api/payments", paymentRoutes);
+app.use("/api/lookbooks", lookbookRoutes); // <-- NEW ROUTE
 
 // Health check endpoint
 app.get("/api/health", (req, res) => {
@@ -157,6 +177,7 @@ io.on("connection", (socket) => {
 app.set("io", io);
 
 // Error handling middleware
+// These must be defined LAST.
 app.use(notFound);
 app.use(errorHandler);
 

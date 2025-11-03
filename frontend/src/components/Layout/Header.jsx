@@ -32,7 +32,7 @@ const Header = () => {
   const { darkMode, toggleTheme } = useTheme();
   const navigate = useNavigate();
 
-  // --- Start: Hooks and Handlers (Keep Existing) ---
+  // --- Start: Hooks and Handlers (Removed for brevity, kept for context) ---
   useEffect(() => {
     const handleScroll = () => {
       setIsScrolled(window.scrollY > 10);
@@ -117,7 +117,7 @@ const Header = () => {
     { path: "/about", label: "About" },
   ];
 
-  // Base icon button style - used for most icons now
+  // Base icon button style
   const baseIconButtonClasses =
     "relative flex items-center justify-center p-2 rounded-full text-muted hover:text-accent focus-visible:text-accent focus-visible:bg-highlight active:bg-highlight transition-colors duration-200";
 
@@ -142,6 +142,7 @@ const Header = () => {
             Luxe<span className="logo-secondary font-semibold">Heritage</span>
           </Link>
 
+          {/* Desktop Navigation */}
           {!isSearchOpen && (
             <nav className="hidden md:flex items-center space-x-10">
               {navLinks.map((link) => (
@@ -157,6 +158,7 @@ const Header = () => {
             </nav>
           )}
 
+          {/* Desktop Search Input */}
           <AnimatePresence>
             {isSearchOpen && (
               <motion.div
@@ -189,10 +191,10 @@ const Header = () => {
             )}
           </AnimatePresence>
 
-          {/* ----- Action Buttons ----- */}
+          {/* ----- Action Buttons Container ----- */}
           <div className="flex items-center space-x-1">
+            {/* Search Toggle (Visible on All Devices) */}
             <div ref={searchContainerRef}>
-              {/* Search Toggle uses baseIconButtonClasses */}
               <button
                 onClick={handleSearchToggle}
                 className={baseIconButtonClasses}
@@ -205,11 +207,11 @@ const Header = () => {
                 )}
               </button>
             </div>
-            {/* Theme Toggle - Minimal icon style */}
+
+            {/* Theme Toggle (Hidden on Small Screens) */}
             <button
               onClick={toggleTheme}
-              // Removed baseIconButtonClasses, applied minimal styling
-              className="p-2 text-muted hover:text-accent focus-visible:text-accent focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-[rgb(var(--bg))] rounded-full transition-colors duration-200"
+              className={`hidden sm:flex p-2 text-muted hover:text-accent focus-visible:text-accent focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-[rgb(var(--bg))] rounded-full transition-colors duration-200`}
               aria-label={
                 darkMode ? "Switch to light mode" : "Switch to dark mode"
               }
@@ -220,10 +222,11 @@ const Header = () => {
                 <Moon className="w-5 h-5" />
               )}
             </button>
-            {/* Wishlist Icon - Added ml-1 for spacing */}
+
+            {/* Wishlist Icon (Hidden on Small Screens) */}
             <Link
               to="/wishlist"
-              className={`${baseIconButtonClasses} ml-1`}
+              className={`${baseIconButtonClasses} ml-1 hidden sm:flex`}
               aria-label="Wishlist"
             >
               <Heart className="w-5 h-5" />
@@ -234,10 +237,11 @@ const Header = () => {
                 </span>
               )}
             </Link>
-            {/* Cart Icon - Space adjusted by container's space-x-1 */}
+
+            {/* Cart Icon (Hidden on Small Screens) */}
             <Link
               to="/cart"
-              className={baseIconButtonClasses}
+              className={`${baseIconButtonClasses} hidden sm:flex`}
               aria-label="Shopping Cart"
             >
               <ShoppingBag className="w-5 h-5" />
@@ -249,10 +253,12 @@ const Header = () => {
               )}
             </Link>
 
-            {/* Separator and Auth (Unchanged) */}
+            {/* Separator and Auth Links (Hidden on Small Screens) */}
             <div className="h-6 w-px bg-[rgb(var(--border))] hidden lg:block mx-3"></div>
             {user ? (
-              <div className="relative group">
+              <div className="relative group hidden sm:block">
+                {" "}
+                {/* Show dropdown on tablets/desktop */}
                 <button className="flex items-center space-x-2 p-2 text-primary hover:text-accent transition-colors">
                   {" "}
                   <span className="flex items-center justify-center w-8 h-8 rounded-full bg-highlight border border-[rgb(var(--border))]">
@@ -264,7 +270,7 @@ const Header = () => {
                   </span>{" "}
                   <ChevronDown className="w-4 h-4 text-muted hidden lg:block group-hover:rotate-180 transition-transform" />{" "}
                 </button>
-                <div className="absolute right-0 mt-2 w-48 bg-card rounded-lg shadow-lg py-1 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 border border-[rgb(var(--border))]">
+                <div className="absolute right-0 mt-2 w-48 bg-card rounded-lg shadow-lg py-1 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 border border-[rgb(var(--border))] z-50">
                   {" "}
                   <Link
                     to="/account"
@@ -294,6 +300,8 @@ const Header = () => {
               </div>
             ) : (
               <div className="hidden lg:flex items-center space-x-4">
+                {" "}
+                {/* Only show login/register buttons on large screens */}
                 <NavLink to="/login" className={navLinkClasses}>
                   {" "}
                   Login{" "}
@@ -308,7 +316,7 @@ const Header = () => {
               </div>
             )}
 
-            {/* Mobile Menu Button - Uses baseIconButtonClasses */}
+            {/* Mobile Menu Button (Visible on Small Screens) */}
             <button
               onClick={() => {
                 setIsMenuOpen(!isMenuOpen);
@@ -326,7 +334,7 @@ const Header = () => {
           </div>
         </div>
 
-        {/* Mobile Search Input (Unchanged) */}
+        {/* Mobile Search Input */}
         <AnimatePresence>
           {" "}
           {isSearchOpen && (
@@ -336,7 +344,7 @@ const Header = () => {
               animate={{ opacity: 1, height: "auto" }}
               exit={{ opacity: 0, height: 0 }}
               transition={{ duration: 0.3 }}
-              className="md:hidden pb-3 pt-1 border-t border-[rgb(var(--border))]"
+              className="sm:hidden pb-3 pt-1 border-t border-[rgb(var(--border))]" /* CRITICAL: Hidden only on devices larger than mobile (sm) */
             >
               {" "}
               <div className="relative px-4">
@@ -361,21 +369,133 @@ const Header = () => {
           )}{" "}
         </AnimatePresence>
 
-        {/* Mobile Navigation Panel (Unchanged) */}
-        {isMenuOpen && !isSearchOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            className="md:hidden py-4 border-t border-[rgb(var(--border))] bg-surface shadow-lg absolute top-full left-0 right-0"
-          >
-            {" "}
-            <nav className="flex flex-col space-y-1 px-2">
-              {" "}
-              {/* Nav Links */}{" "}
-            </nav>{" "}
-          </motion.div>
-        )}
+        {/* Mobile Navigation Panel - (UPDATED FOR ALL COLLAPSED ITEMS) */}
+        <AnimatePresence>
+          {isMenuOpen && !isSearchOpen && (
+            <motion.div
+              key="mobile-nav"
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              className="md:hidden py-4 border-t border-[rgb(var(--border))] bg-surface shadow-lg absolute top-full left-0 right-0 w-full z-40"
+            >
+              <nav className="flex flex-col space-y-1 px-2">
+                {/* Main Nav Links (Home, Shop, About) */}
+                {navLinks.map((link) => (
+                  <NavLink
+                    key={link.path}
+                    to={link.path}
+                    className="px-4 py-2 text-primary hover:text-accent font-medium transition-colors"
+                    onClick={() => setIsMenuOpen(false)}
+                    end={link.path === "/"}
+                  >
+                    {link.label}
+                  </NavLink>
+                ))}
+
+                {/* Separator */}
+                <div className="pt-4 mt-4 border-t border-[rgb(var(--border))]">
+                  {/* Collapsed Action Buttons */}
+                  <div className="flex justify-around items-center px-4 py-2 mb-2">
+                    {/* Theme Toggle */}
+                    <button
+                      onClick={toggleTheme}
+                      className="p-2 text-muted hover:text-accent"
+                      aria-label={
+                        darkMode
+                          ? "Switch to light mode"
+                          : "Switch to dark mode"
+                      }
+                    >
+                      {darkMode ? (
+                        <Sun className="w-6 h-6" />
+                      ) : (
+                        <Moon className="w-6 h-6" />
+                      )}
+                    </button>
+
+                    {/* Wishlist */}
+                    <Link
+                      to="/wishlist"
+                      className="relative p-2 text-muted hover:text-accent"
+                      onClick={() => setIsMenuOpen(false)}
+                      aria-label="Wishlist"
+                    >
+                      <Heart className="w-6 h-6" />
+                      {wishlistCount > 0 && (
+                        <span className="absolute -top-1 -right-1 bg-red-600 text-white text-[10px] font-semibold rounded-full w-4 h-4 flex items-center justify-center">
+                          {" "}
+                          {wishlistCount}{" "}
+                        </span>
+                      )}
+                    </Link>
+
+                    {/* Cart */}
+                    <Link
+                      to="/cart"
+                      className="relative p-2 text-muted hover:text-accent"
+                      onClick={() => setIsMenuOpen(false)}
+                      aria-label="Shopping Cart"
+                    >
+                      <ShoppingBag className="w-6 h-6" />
+                      {cartCount > 0 && (
+                        <span className="absolute -top-1 -right-1 bg-red-600 text-white text-[10px] font-semibold rounded-full w-4 h-4 flex items-center justify-center">
+                          {" "}
+                          {cartCount}{" "}
+                        </span>
+                      )}
+                    </Link>
+                  </div>
+
+                  {/* Authentication Links */}
+                  {user ? (
+                    <>
+                      <Link
+                        to="/account"
+                        className="block px-4 py-2 text-sm text-primary hover:text-accent transition-colors"
+                        onClick={() => setIsMenuOpen(false)}
+                      >
+                        My Account
+                      </Link>
+                      {user.role === "admin" && (
+                        <Link
+                          to="/admin"
+                          className="block px-4 py-2 text-sm text-primary hover:text-accent transition-colors"
+                          onClick={() => setIsMenuOpen(false)}
+                        >
+                          Admin Panel
+                        </Link>
+                      )}
+                      <button
+                        onClick={handleLogout}
+                        className="block w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors"
+                      >
+                        Logout
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <NavLink
+                        to="/login"
+                        className="block px-4 py-2 text-sm text-primary hover:text-accent transition-colors"
+                        onClick={() => setIsMenuOpen(false)}
+                      >
+                        Login
+                      </NavLink>
+                      <Link
+                        to="/register"
+                        className="block px-4 py-2 text-sm text-primary hover:text-accent transition-colors"
+                        onClick={() => setIsMenuOpen(false)}
+                      >
+                        Register
+                      </Link>
+                    </>
+                  )}
+                </div>
+              </nav>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </header>
   );

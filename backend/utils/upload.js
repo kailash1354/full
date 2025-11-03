@@ -1,7 +1,7 @@
-import multer from 'multer';
-import { CloudinaryStorage } from 'multer-storage-cloudinary';
-import cloudinary from '../config/cloudinary.js';
-import { logger } from '../middleware/errorHandler.js';
+import multer from "multer";
+import { CloudinaryStorage } from "multer-storage-cloudinary";
+import cloudinary from "../config/cloudinary.js";
+import { logger } from "../middleware/errorHandler.js";
 
 // Configure Cloudinary storage
 const storage = new CloudinaryStorage({
@@ -9,48 +9,47 @@ const storage = new CloudinaryStorage({
   params: {
     folder: (req, file) => {
       // Determine folder based on file type and route
-      if (req.route.path.includes('avatar')) return 'avatars';
-      if (req.route.path.includes('product')) return 'products';
-      if (req.route.path.includes('banner')) return 'banners';
-      if (req.route.path.includes('category')) return 'categories';
-      return 'uploads';
+      if (req.route.path.includes("avatar")) return "avatars";
+      if (req.route.path.includes("product")) return "products";
+      if (req.route.path.includes("banner")) return "banners";
+      if (req.route.path.includes("category")) return "categories";
+      return "uploads";
     },
-    allowed_formats: ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'],
-    transformation: [
-      { quality: 'auto', fetch_format: 'auto' }
-    ],
+    allowed_formats: ["jpg", "jpeg", "png", "gif", "webp", "svg"],
+    transformation: [{ quality: "auto", fetch_format: "auto" }],
     public_id: (req, file) => {
-      const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-      return file.fieldname + '-' + uniqueSuffix;
-    }
-  }
+      const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1e9);
+      return file.fieldname + "-" + uniqueSuffix;
+    },
+  },
 });
 
 // Configure multer
 const upload = multer({
   storage: storage,
   limits: {
-    fileSize: 5 * 1024 * 1024, // 5MB limit
-    files: 10 // Maximum 10 files
+    // This is your main limit, correctly set to 10MB
+    fileSize: 10 * 1024 * 1024, // 10MB limit
+    files: 10, // Maximum 10 files
   },
   fileFilter: (req, file, cb) => {
     // Check file type
-    if (file.mimetype.startsWith('image/')) {
+    if (file.mimetype.startsWith("image/")) {
       cb(null, true);
     } else {
-      cb(new Error('Only image files are allowed'), false);
+      cb(new Error("Only image files are allowed"), false);
     }
-  }
+  },
 });
 
 // Image upload middleware
 export const uploadImage = upload;
 
 // Multiple images upload
-export const uploadMultipleImages = upload.array('images', 10);
+export const uploadMultipleImages = upload.array("images", 10);
 
 // Single image upload
-export const uploadSingleImage = upload.single('image');
+export const uploadSingleImage = upload.single("image");
 
 // Delete image from Cloudinary
 export const deleteImage = async (publicId) => {
@@ -67,7 +66,9 @@ export const deleteImage = async (publicId) => {
 // Delete multiple images from Cloudinary
 export const deleteMultipleImages = async (publicIds) => {
   try {
-    const deletePromises = publicIds.map(id => cloudinary.uploader.destroy(id));
+    const deletePromises = publicIds.map((id) =>
+      cloudinary.uploader.destroy(id)
+    );
     const results = await Promise.all(deletePromises);
     logger.info(`Deleted ${publicIds.length} images successfully`);
     return results;
@@ -81,18 +82,18 @@ export const deleteMultipleImages = async (publicIds) => {
 export const getImageUrl = (publicId, options = {}) => {
   try {
     const transformations = [];
-    
+
     if (options.width) transformations.push(`w_${options.width}`);
     if (options.height) transformations.push(`h_${options.height}`);
     if (options.crop) transformations.push(`c_${options.crop}`);
     if (options.quality) transformations.push(`q_${options.quality}`);
     if (options.format) transformations.push(`f_${options.format}`);
-    
-    const transformationString = transformations.join(',');
-    const url = transformationString 
+
+    const transformationString = transformations.join(",");
+    const url = transformationString
       ? cloudinary.url(publicId, { transformation: transformationString })
       : cloudinary.url(publicId);
-      
+
     return url;
   } catch (error) {
     logger.error(`Failed to generate image URL for ${publicId}:`, error);
@@ -104,18 +105,18 @@ export const getImageUrl = (publicId, options = {}) => {
 export const optimizeImage = async (publicId, options = {}) => {
   try {
     const result = await cloudinary.uploader.explicit(publicId, {
-      type: 'upload',
+      type: "upload",
       eager: [
-        { 
-          quality: options.quality || 'auto',
-          fetch_format: options.format || 'auto',
+        {
+          quality: options.quality || "auto",
+          fetch_format: options.format || "auto",
           width: options.width,
           height: options.height,
-          crop: options.crop || 'limit'
-        }
-      ]
+          crop: options.crop || "limit",
+        },
+      ],
     });
-    
+
     return result;
   } catch (error) {
     logger.error(`Failed to optimize image ${publicId}:`, error);
@@ -124,20 +125,18 @@ export const optimizeImage = async (publicId, options = {}) => {
 };
 
 // Upload base64 image
-export const uploadBase64Image = async (base64String, folder = 'uploads') => {
+export const uploadBase64Image = async (base64String, folder = "uploads") => {
   try {
     const result = await cloudinary.uploader.upload(base64String, {
       folder,
-      resource_type: 'image',
-      allowed_formats: ['jpg', 'jpeg', 'png', 'gif', 'webp'],
-      transformation: [
-        { quality: 'auto', fetch_format: 'auto' }
-      ]
+      resource_type: "image",
+      allowed_formats: ["jpg", "jpeg", "png", "gif", "webp"],
+      transformation: [{ quality: "auto", fetch_format: "auto" }],
     });
-    
+
     return result;
   } catch (error) {
-    logger.error('Failed to upload base64 image:', error);
+    logger.error("Failed to upload base64 image:", error);
     throw error;
   }
 };
@@ -153,7 +152,7 @@ export const getImageMetadata = async (publicId) => {
       width: result.width,
       height: result.height,
       size: result.bytes,
-      createdAt: result.created_at
+      createdAt: result.created_at,
     };
   } catch (error) {
     logger.error(`Failed to get metadata for image ${publicId}:`, error);
@@ -166,35 +165,37 @@ export const uploadConfig = {
   avatar: {
     limits: { fileSize: 2 * 1024 * 1024 }, // 2MB
     fileFilter: (req, file, cb) => {
-      if (file.mimetype.startsWith('image/')) {
+      if (file.mimetype.startsWith("image/")) {
         cb(null, true);
       } else {
-        cb(new Error('Only image files are allowed for avatar'), false);
+        cb(new Error("Only image files are allowed for avatar"), false);
       }
-    }
+    },
   },
-  
+
   product: {
-    limits: { fileSize: 5 * 1024 * 1024 }, // 5MB
+    // --- THIS IS THE FIX ---
+    // Was 5MB, now set to 10MB to match the main config
+    limits: { fileSize: 10 * 1024 * 1024 }, // 10MB
     fileFilter: (req, file, cb) => {
-      if (file.mimetype.startsWith('image/')) {
+      if (file.mimetype.startsWith("image/")) {
         cb(null, true);
       } else {
-        cb(new Error('Only image files are allowed for products'), false);
+        cb(new Error("Only image files are allowed for products"), false);
       }
-    }
+    },
   },
-  
+
   banner: {
     limits: { fileSize: 10 * 1024 * 1024 }, // 10MB
     fileFilter: (req, file, cb) => {
-      if (file.mimetype.startsWith('image/')) {
+      if (file.mimetype.startsWith("image/")) {
         cb(null, true);
       } else {
-        cb(new Error('Only image files are allowed for banners'), false);
+        cb(new Error("Only image files are allowed for banners"), false);
       }
-    }
-  }
+    },
+  },
 };
 
 export default {
@@ -207,5 +208,5 @@ export default {
   optimizeImage,
   uploadBase64Image,
   getImageMetadata,
-  uploadConfig
+  uploadConfig,
 };

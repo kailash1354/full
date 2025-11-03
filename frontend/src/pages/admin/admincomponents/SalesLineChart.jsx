@@ -1,145 +1,136 @@
 import React from "react";
-import { LineChart } from "@mui/x-charts/LineChart";
-import { Box, Typography, Select, MenuItem, Paper } from "@mui/material";
+import { Box, Typography, Skeleton } from "@mui/material";
+import {
+  ResponsiveContainer,
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+} from "recharts";
+import { useQuery } from "react-query";
+import { fetchSalesOverTime } from "../../../api/admin";
 
-const pData = [
-  2400, 1398, 9800, 3908, 4800, 3800, 4300, 3200, 4100, 5000, 4500, 6000,
-];
-const revenueData = [
-  1500, 2300, 2000, 2780, 1890, 2390, 3490, 2900, 3100, 4000, 3800, 4200,
-];
-const xLabels = [
-  "Jul 24",
-  "Aug 24",
-  "Sep 24",
-  "Oct 24",
-  "Nov 24",
-  "Dec 24",
-  "Jan 25",
-  "Feb 25",
-  "Mar 25",
-  "Apr 25",
-  "May 25",
-  "Jun 25",
-];
+// Helper to format currency
+const formatCurrency = (value) => {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    notation: "compact",
+    compactDisplay: "short",
+  }).format(value);
+};
 
-const primaryLineColor = "rgb(var(--chart-color-1))"; // Gold
-const secondaryLineColor = "rgb(var(--chart-color-2))"; // Blue
+const SalesLineChart = ({ dateRange }) => {
+  const { data, isLoading, error } = useQuery(
+    ["adminSalesOverTime", dateRange],
+    () => fetchSalesOverTime(dateRange)
+  );
 
-const SalesLineChart = () => {
-  const [timeRange, setTimeRange] = React.useState("12M");
+  const renderContent = () => {
+    if (isLoading) {
+      return (
+        <Skeleton
+          variant="rectangular"
+          width="100%"
+          height={300}
+          sx={{ borderRadius: "8px" }}
+        />
+      );
+    }
+
+    if (error) {
+      return (
+        <Box
+          sx={{
+            display: "flex",
+            justifyContent: "center",
+            alignItems: "center",
+            height: 300,
+          }}
+        >
+          <Typography color="error">Failed to load sales data.</Typography>
+        </Box>
+      );
+    }
+
+    if (!data || data.sales.length === 0) {
+      return (
+        <Box
+          sx={{
+            display: "flex",
+            justifyContent: "center",
+            alignItems: "center",
+            height: 300,
+          }}
+        >
+          <Typography>No sales data for this period.</Typography>
+        </Box>
+      );
+    }
+
+    return (
+      <ResponsiveContainer width="100%" height={300}>
+        <LineChart data={data.sales}>
+          <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--border))" />
+          <XAxis
+            dataKey="date"
+            stroke="rgb(var(--muted-foreground))"
+            fontSize="12px"
+          />
+          <YAxis
+            stroke="rgb(var(--muted-foreground))"
+            fontSize="12px"
+            tickFormatter={formatCurrency}
+          />
+          <Tooltip
+            contentStyle={{
+              backgroundColor: "rgb(var(--card))",
+              borderColor: "rgb(var(--border))",
+              borderRadius: "8px",
+            }}
+          />
+          <Legend />
+          <Line
+            type="monotone"
+            dataKey="Revenue"
+            stroke="rgb(var(--chart-color-5))"
+            strokeWidth={2}
+            dot={false}
+          />
+          <Line
+            type="monotone"
+            dataKey="Orders"
+            stroke="rgb(var(--chart-color-2))"
+            strokeWidth={2}
+            dot={false}
+          />
+        </LineChart>
+      </ResponsiveContainer>
+    );
+  };
 
   return (
-    <Paper
+    <Box
       sx={{
-        bgcolor: "rgb(var(--card))",
-        p: 2.5,
-        borderRadius: "8px",
+        backgroundColor: "rgb(var(--card))",
         border: "1px solid rgb(var(--border))",
-        boxShadow: "var(--shadow-lg)",
+        borderRadius: "12px",
+        padding: "24px",
         height: "100%",
       }}
-      className="admin-card"
     >
-      <Box
-        sx={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          mb: 2,
-          px: 1,
-        }}
+      <Typography
+        variant="h6"
+        component="h3"
+        sx={{ fontWeight: 600, color: "rgb(var(--text))", mb: 3 }}
       >
-        <Typography
-          variant="h6"
-          sx={{
-            fontWeight: "600",
-            color: "rgb(var(--text))",
-            fontSize: "1.1rem",
-          }}
-        >
-          Sales Overview
-        </Typography>
-        <Select
-          value={timeRange}
-          onChange={(e) => setTimeRange(e.target.value)}
-          size="small"
-          variant="outlined"
-          className="input-luxury !py-1 !px-2 !text-xs !rounded-md !bg-highlight !border-transparent focus:!border-[rgb(var(--border))] focus:!ring-0"
-          sx={{
-            ".MuiSelect-select": { py: "4px", px: "10px" },
-            ".MuiSvgIcon-root": { color: "rgb(var(--muted))" },
-            minWidth: "120px",
-          }}
-        >
-          <MenuItem value="30D">Last 30 Days</MenuItem>
-          <MenuItem value="3M">Last 3 Months</MenuItem>
-          <MenuItem value="12M">Last 12 Months</MenuItem>
-        </Select>
-      </Box>
-      <Box sx={{ height: 350 }}>
-        <LineChart
-          height={350}
-          series={[
-            {
-              data: pData,
-              label: "Sales Volume",
-              yAxisKey: "leftAxisId",
-              color: primaryLineColor,
-              showMark: false,
-            },
-            {
-              data: revenueData,
-              label: "Revenue",
-              yAxisKey: "rightAxisId",
-              color: secondaryLineColor,
-              showMark: false,
-            },
-          ]}
-          xAxis={[{ scaleType: "point", data: xLabels }]}
-          yAxis={[{ id: "leftAxisId" }, { id: "rightAxisId" }]}
-          rightAxis="rightAxisId" // This prop is valid
-          sx={{
-            ".MuiChartsAxis-line": { stroke: "transparent" },
-            ".MuiChartsAxis-tickLabel": {
-              fill: "rgb(var(--muted))",
-              fontSize: "0.75rem",
-            },
-            ".MuiChartsAxis-tick": { stroke: "transparent" },
-            ".MuiLineElement-root": { strokeWidth: 2.5 },
-            ".MuiCharts-tooltip-line": { stroke: "rgb(var(--border))" },
-          }}
-          grid={{
-            horizontal: true,
-            strokeDasharray: "2 4",
-            stroke: "rgba(var(--chart-grid), 0.6)",
-          }}
-          tooltip={{ trigger: "axis" }}
-          slotProps={{
-            legend: {
-              labelStyle: { fill: "rgb(var(--muted))", fontSize: "0.8rem" },
-              position: { vertical: "top", horizontal: "left" },
-              padding: { top: -10 },
-            },
-            tooltip: {
-              contentStyle: {
-                backgroundColor: "rgb(var(--surface))",
-                borderColor: "rgb(var(--border))",
-                borderRadius: "8px",
-                padding: "8px 12px",
-              },
-              labelStyle: {
-                color: "rgb(var(--text))",
-                fontWeight: "600",
-                fontSize: "12px",
-                marginBottom: "4px",
-              },
-              itemStyle: { color: "rgb(var(--text))", fontSize: "12px" },
-            },
-          }}
-        />
-      </Box>
-    </Paper>
+        Sales Overview
+      </Typography>
+      {renderContent()}
+    </Box>
   );
 };
 

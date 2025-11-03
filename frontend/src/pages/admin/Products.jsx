@@ -8,7 +8,11 @@ import Pagination from "../../components/UI/Pagination";
 import AdvancedProductModal from "../../components/admin/AdvancedProductModal";
 import { motion, AnimatePresence } from "framer-motion";
 
-// --- (Keep slugify function and INITIAL_MOCK_PRODUCTS as before) ---
+// --- API IMPORTS ---
+import categoriesAPI from "../../api/categories";
+import productsAPI from "../../api/products";
+
+// --- Helper function ---
 const slugify = (text) => {
   if (!text) return `product-${Date.now()}`;
   return text
@@ -18,85 +22,6 @@ const slugify = (text) => {
     .replace(/[\s_-]+/g, "-")
     .replace(/^-+|-+$/g, "");
 };
-const INITIAL_MOCK_PRODUCTS = [
-  {
-    _id: "p1",
-    name: "Luxury Silk Scarf",
-    slug: "luxury-silk-scarf",
-    category: { name: "Accessories", slug: "accessories" },
-    price: 150.0,
-    discount: 10,
-    stock: 50,
-    isAvailable: true,
-    status: "published",
-    images: [{ url: "/images/hero-1.jpg", publicId: "scarf-1" }],
-    description: "A beautiful silk scarf.",
-    finalPrice: 135.0,
-  },
-  {
-    _id: "p2",
-    name: "Classic Wool Overcoat",
-    slug: "classic-wool-overcoat",
-    category: { name: "Men", slug: "men" },
-    price: 850.0,
-    discount: 0,
-    stock: 0,
-    isAvailable: false,
-    status: "published",
-    images: [{ url: "/images/hero-2.jpg", publicId: "overcoat-1" }],
-    description: "Premium wool coat.",
-    finalPrice: 850.0,
-  },
-  {
-    _id: "p3",
-    name: "Evening Sequin Dress",
-    slug: "evening-sequin-dress",
-    category: { name: "Women", slug: "women" },
-    price: 1200.0,
-    discount: 25,
-    stock: 12,
-    isAvailable: true,
-    status: "draft",
-    images: [{ url: "/images/hero-3.jpg", publicId: "dress-1" }],
-    description: "Sequin evening gown.",
-    finalPrice: 900.0,
-  },
-  {
-    _id: "p4",
-    name: "Leather Handbag",
-    slug: "leather-handbag",
-    category: { name: "Accessories", slug: "accessories" },
-    price: 450.0,
-    discount: 0,
-    stock: 25,
-    isAvailable: true,
-    status: "published",
-    images: [{ url: "/images/accessories.jpg", publicId: "bag-1" }],
-    description: "Genuine leather handbag.",
-    finalPrice: 450.0,
-  },
-  {
-    _id: "p5",
-    name: "Placeholder Test",
-    slug: "placeholder-test",
-    category: { name: "Test", slug: "test" },
-    price: 100.0,
-    discount: 0,
-    stock: 10,
-    isAvailable: true,
-    status: "draft",
-    images: [],
-    description: "Test product.",
-    finalPrice: 100.0,
-  },
-];
-// Mock categories needed for saveProductMutation category object creation
-const MOCK_CATEGORIES = [
-  { _id: "1", name: "Women", slug: "women" },
-  { _id: "2", name: "Men", slug: "men" },
-  { _id: "3", name: "Accessories", slug: "accessories" },
-  { _id: "4", name: "Test", slug: "test" },
-];
 
 const Products = () => {
   const queryClient = useQueryClient();
@@ -107,187 +32,81 @@ const Products = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [productToEdit, setProductToEdit] = useState(null);
   const productsPerPage = 10;
-  const [mockProductList, setMockProductList] = useState(INITIAL_MOCK_PRODUCTS);
+
+  // --- Category Fetching ---
+  const { data: categoriesData, isLoading: categoriesLoading } = useQuery(
+    "product-categories-list",
+    categoriesAPI.getAll,
+    { staleTime: 1000 * 60 * 60 }
+  );
+
+  const categories = categoriesData?.categories || [];
 
   // --- Data Fetching logic ---
-  const { data: fetchedProductsData, isLoading } = useQuery(
+  const {
+    data: fetchedProductsData,
+    isLoading,
+    refetch,
+  } = useQuery(
     [
       "adminProducts",
-      mockProductList,
       { currentPage, productsPerPage, searchQuery, ...filters },
     ],
-    () => {
-      /* ... (keep filtering/pagination logic) ... */ const filtered =
-        mockProductList.filter((p) => {
-          const nm = p.name.toLowerCase().includes(searchQuery.toLowerCase());
-          const sm = filters.status ? p.status === filters.status : true;
-          const am = filters.availability
-            ? (filters.availability === "inStock" && p.isAvailable) ||
-              (filters.availability === "outOfStock" && !p.isAvailable)
-            : true;
-          return nm && sm && am;
-        });
-      const si = (currentPage - 1) * productsPerPage;
-      const pp = filtered.slice(si, si + productsPerPage);
-      const tf = filtered.length;
-      const ctp = Math.ceil(tf / productsPerPage);
-      return Promise.resolve({
-        data: { products: pp, pagination: { totalPages: ctp || 1, total: tf } },
-      });
-    },
-    { staleTime: 0, cacheTime: 0, keepPreviousData: true }
+    // This is correct, using the admin-specific API
+    () =>
+      productsAPI.getAdminProducts({
+        page: currentPage,
+        limit: productsPerPage,
+        search: searchQuery,
+        ...filters,
+      }),
+    { staleTime: 0, keepPreviousData: true }
   );
 
   const products = fetchedProductsData?.data?.products || [];
-  const totalPages = fetchedProductsData?.data?.pagination?.totalPages || 1;
+  const totalPages = fetchedProductsData?.data?.pagination?.pages || 1;
   const totalProducts = fetchedProductsData?.data?.pagination?.total || 0;
 
-  // --- Mutations logic ---
-  const deleteMutation = useMutation(
-    (productId) => new Promise((resolve) => setTimeout(() => resolve({}), 300)),
+  // --- Mutations ---
+  const deleteMutation = useMutation(productsAPI.deleteProduct, {
+    onSuccess: () => {
+      toast.success("Product deleted!");
+      queryClient.invalidateQueries("adminProducts");
+      setSelectedProducts([]);
+    },
+    onError: (error) =>
+      toast.error(error.response?.data?.message || "Delete failed."),
+  });
+
+  const uploadImagesMutation = useMutation(
+    ({ id, formData }) => productsAPI.uploadProductImages(id, formData),
     {
-      onSuccess: (_, productId) => {
-        setMockProductList((prev) => prev.filter((p) => p._id !== productId));
-        toast.success("Product deleted! (Mock)");
-        queryClient.invalidateQueries("adminProducts");
-        setSelectedProducts((prev) => prev.filter((id) => id !== productId));
+      onSuccess: () => {
+        // Handled in main save handler
       },
-      onError: () => toast.error("Delete failed. (Mock)"),
+      onError: (error) => {
+        toast.error(error.response?.data?.message || "Image upload failed.");
+      },
     }
   );
 
-  // *** REFINED saveProductMutation with better error handling & logging ***
   const saveProductMutation = useMutation(
     (productData) =>
-      new Promise((resolve, reject) => {
-        // Added reject
-        const isUpdate = !!productData._id;
-        console.log(
-          `[Save Mutation] Starting ${isUpdate ? "update" : "create"}...`
-        );
-        // Simulate potential errors during processing (optional, for testing)
-        // if (Math.random() < 0.1) { reject(new Error("Simulated save error")); return; }
-
-        setTimeout(() => {
-          try {
-            // Wrap processing in try...catch
-            console.log("[Save Mutation] Processing data inside timeout...");
-            // Image handling
-            let finalImages = [];
-            if (productData.images && productData.images.length > 0) {
-              const firstImage = productData.images[0];
-              finalImages = [
-                {
-                  url: firstImage.url || "/images/placeholder.jpg",
-                  publicId: firstImage.publicId || `mock_${Date.now()}`,
-                },
-              ];
-            } else {
-              finalImages = [
-                { url: "/images/placeholder.jpg", publicId: "default" },
-              ];
-            }
-
-            // Category handling
-            let finalCategoryData = productData.category;
-            let finalCategory = {
-              name: "Uncategorized",
-              slug: "uncategorized",
-            };
-            if (typeof finalCategoryData === "string") {
-              const foundCategory = MOCK_CATEGORIES.find(
-                (c) => c.slug === finalCategoryData
-              );
-              if (foundCategory)
-                finalCategory = {
-                  name: foundCategory.name,
-                  slug: foundCategory.slug,
-                };
-              else
-                finalCategory = {
-                  name: finalCategoryData,
-                  slug: slugify(finalCategoryData),
-                };
-            } else if (
-              finalCategoryData &&
-              typeof finalCategoryData === "object" &&
-              finalCategoryData.name
-            ) {
-              finalCategory = {
-                name: finalCategoryData.name,
-                slug: finalCategoryData.slug || slugify(finalCategoryData.name),
-              };
-            }
-
-            const calculatedFinalPrice = (
-              (productData.price || 0) -
-              (productData.price || 0) * ((productData.discount || 0) / 100)
-            ).toFixed(2);
-            const finalProduct = {
-              ...productData,
-              _id:
-                productData._id ||
-                `new_${Date.now()}_${Math.random().toString(16).slice(2)}`,
-              category: finalCategory,
-              images: finalImages,
-              finalPrice: calculatedFinalPrice,
-              slug: productData.slug || slugify(productData.name),
-              isAvailable: (parseInt(productData.stock, 10) || 0) > 0,
-              status: productData.status || "draft",
-              price: parseFloat(productData.price) || 0,
-              discount: parseFloat(productData.discount) || 0,
-              stock: parseInt(productData.stock, 10) || 0,
-            };
-
-            console.log(
-              "[Save Mutation] Processing complete. Resolving promise..."
-            );
-            resolve({
-              data: {
-                message: isUpdate ? "Updated." : "Created.",
-                product: finalProduct,
-              },
-            });
-          } catch (error) {
-            console.error("[Save Mutation] Error during processing:", error);
-            reject(error); // Reject if processing fails
-          }
-        }, 1500); // Increased delay slightly for easier console observation
-      }),
+      productData._id
+        ? productsAPI.updateProduct(productData._id, productData)
+        : productsAPI.createProduct(productData),
     {
-      onSuccess: (response, variables) => {
-        console.log("[Save Mutation] onSuccess triggered."); // Log success
-        const msg = variables._id
-          ? "Product updated! (Mock)"
-          : "Product created! (Mock)";
-        const newProduct = response.data.product;
-        setMockProductList((prev) =>
-          variables._id
-            ? prev.map((p) => (p._id === newProduct._id ? newProduct : p))
-            : [newProduct, ...prev]
+      onError: (error) => {
+        console.error(
+          "Product save failed:",
+          error.response?.data || error.message
         );
-        toast.success(msg);
-        queryClient.invalidateQueries("adminProducts");
-        setIsModalOpen(false); // Close modal
-        setProductToEdit(null);
-      },
-      onError: (error, variables) => {
-        // Log error
-        console.error("[Save Mutation] onError triggered:", error);
-        toast.error(`Save failed: ${error.message || "(Mock)"}`);
-        // Keep modal open on error for user to fix
-      },
-      onSettled: () => {
-        // Log when finished, regardless of success/error
-        console.log("[Save Mutation] onSettled triggered (mutation finished).");
-        // You could potentially force modal close here if needed, but onSuccess should handle it.
-        // setIsModalOpen(false); // Can try forcing close here if onSuccess seems unreliable
+        toast.error(error.response?.data?.message || "Save failed.");
       },
     }
   );
-  // *** END REFINEMENT ***
 
-  // --- Handlers logic ---
+  // --- Handlers ---
   const handlePageChange = (page) => setCurrentPage(page);
   const handleFilterChange = (key, value) => {
     setFilters((prev) => ({ ...prev, [key]: value }));
@@ -325,58 +144,131 @@ const Products = () => {
       deleteMutation.mutate(productId);
     }
   };
-  const handleSaveProduct = (data) => {
-    console.log("[Products.jsx] handleSaveProduct called with data:", data); // Add log here
-    saveProductMutation.mutate(data);
-  };
-  const handleToggleAvailability = (product) => {
-    /* ... (keep toggle logic) ... */ const u = !product.isAvailable;
-    const s = u ? (product.stock > 0 ? product.stock : 1) : 0;
-    saveProductMutation.mutate(
-      { ...product, isAvailable: u, stock: s },
-      {
-        onSuccess: () => {
-          toast.success(`Availability toggled!(Mock)`);
-          queryClient.invalidateQueries("adminProducts");
-        },
-        onError: () => {
-          toast.error(`Toggle failed.(Mock)`);
-        },
+
+  // ---
+  // --- FIX 3.A: THIS IS THE CORRECTED SAVE/UPLOAD LOGIC ---
+  // ---
+  const handleSaveProduct = async (data) => {
+    try {
+      // 1. Separate image files and the "images" array from the rest of the data
+      //    We do this to prevent sending blob: URLs to the update endpoint.
+      const { newImageFiles, images, ...productData } = data;
+      const isEditing = !!productData._id;
+      const msg = isEditing ? "Product updated!" : "Product created!";
+
+      // 2. Save the product text data (productData does NOT contain 'images')
+      const response = await saveProductMutation.mutateAsync(productData);
+
+      // 3. Get the product ID (whether it's new or existing)
+      const productId = isEditing ? productData._id : response.data.product._id;
+
+      // 4. If there are new images, upload them
+      if (newImageFiles && newImageFiles.length > 0) {
+        const formData = new FormData();
+        newImageFiles.forEach((file) => {
+          formData.append("images", file);
+        });
+
+        // WAIT for the image upload to complete
+        await uploadImagesMutation.mutateAsync({ id: productId, formData });
+
+        toast.success(msg + " Images uploaded!");
+      } else {
+        // No new images, just a text update
+        toast.success(msg);
       }
-    );
+
+      // 5. --- THIS IS THE KEY ---
+      // Only after ALL awaits are done, invalidate the query.
+      // React-Query will automatically refetch.
+      queryClient.invalidateQueries("adminProducts");
+
+      // 6. Close the modal
+      setIsModalOpen(false);
+      setProductToEdit(null);
+    } catch (error) {
+      console.error(
+        "An error occurred during the save process:",
+        error.response?.data || error.message
+      );
+    }
+  };
+  // ---
+  // --- END OF FIX 3.A ---
+  // ---
+
+  const handleToggleAvailability = (product) => {
+    const newStatus = product.status === "active" ? "inactive" : "active";
+
+    const updatedProduct = {
+      ...product,
+      // Ensure category is sent as an ID if it's populated
+      category: product.category?._id || product.category,
+      status: newStatus,
+      inventory: {
+        quantity: product.inventory?.quantity || 0,
+        trackQuantity: product.inventory?.trackQuantity ?? true,
+      },
+    };
+
+    saveProductMutation.mutate(updatedProduct, {
+      onSuccess: () => {
+        toast.success(`Status set to ${newStatus}`);
+        // Manually update the query data for instant UI feedback
+        queryClient.setQueryData(
+          [
+            "adminProducts",
+            { currentPage, productsPerPage, searchQuery, ...filters },
+          ],
+          (oldData) => {
+            if (!oldData) return oldData;
+            const newProducts = oldData.data.products.map((p) =>
+              p._id === product._id ? { ...p, status: newStatus } : p
+            );
+            return {
+              ...oldData,
+              data: { ...oldData.data, products: newProducts },
+            };
+          }
+        );
+      },
+    });
   };
 
   // --- ProductRow Component ---
   const ProductRow = ({ product, index }) => {
-    /* ... (keep ProductRow JSX structure and styling) ... */
-    const finalPrice =
-      product.finalPrice !== undefined
-        ? product.finalPrice
-        : (
-            (product.price || 0) -
-            (product.price || 0) * ((product.discount || 0) / 100)
-          ).toFixed(2);
+    const finalPrice = product.price;
     const productSlug = product.slug || slugify(product.name || product._id);
+
     const actionButtonBase =
       "p-[6px] rounded-md shadow-sm transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-1 focus:ring-offset-surface dark:focus:ring-offset-dark-surface";
     const actionButtonGold = `${actionButtonBase} bg-accent dark:bg-dark-accent text-white hover:bg-accent-2 dark:hover:opacity-90 focus:ring-accent dark:focus:ring-dark-accent`;
     const actionButtonRed = `${actionButtonBase} bg-red-600 text-white hover:bg-red-700 focus:ring-red-500`;
+
+    const isAvailable = product.status === "active";
     const availabilityButtonClass = `px-3 py-1 text-[11px] font-semibold rounded-full transition-colors shadow-sm cursor-pointer ${
-      product.isAvailable
+      isAvailable
         ? "bg-green-100 text-green-800 dark:bg-green-500/20 dark:text-green-300 ring-1 ring-inset ring-green-600/20 dark:ring-green-500/30 hover:bg-green-200 dark:hover:bg-green-500/30"
-        : "bg-red-100 text-red-800 dark:bg-red-500/10 dark:text-red-400 ring-1 ring-inset ring-red-600/10 dark:ring-red-500/20 hover:bg-red-200 dark:hover:bg-red-500/20"
+        : "bg-yellow-100 text-yellow-800 dark:bg-yellow-500/20 dark:text-yellow-300 ring-1 ring-inset ring-yellow-600/20 dark:ring-yellow-500/30 hover:bg-yellow-200 dark:hover:bg-yellow-500/20"
     }`;
+
     const rowBgClass =
       index % 2 === 0
         ? "bg-surface dark:bg-dark-surface"
         : "bg-surface dark:bg-dark-highlight/30";
-    const imageUrl =
-      product.images &&
-      Array.isArray(product.images) &&
-      product.images.length > 0 &&
-      product.images[0]?.url
+
+    const primaryImageUrl =
+      product.images && product.images.length > 0 && product.images[0]?.url
         ? product.images[0].url
-        : "/images/placeholder.jpg";
+        : null;
+
+    // ---
+    // --- FIX 3.B: CACHE-BUSTING FOR THE ADMIN LIST ---
+    // ---
+    const imageUrl = primaryImageUrl
+      ? `${primaryImageUrl}?v=${new Date().getTime()}`
+      : "/images/placeholder.jpg";
+    // --- END OF FIX 3.B ---
 
     return (
       <tr
@@ -393,11 +285,14 @@ const Products = () => {
         </td>
         <td className="px-4 py-3">
           <img
-            src={imageUrl}
+            src={imageUrl} // Use the cache-busted URL
             alt={product.name || "Product Image"}
             className="w-10 h-10 object-cover rounded-md shadow-subtle border border-border dark:border-dark-border"
+            // This onError handler ensures the local placeholder path is used if the Cloudinary URL fails.
             onError={(e) => {
-              e.currentTarget.src = "/images/placeholder.jpg";
+              if (e.currentTarget.src !== "/images/placeholder.jpg") {
+                e.currentTarget.src = "/images/placeholder.jpg";
+              }
               e.currentTarget.onerror = null;
             }}
           />
@@ -406,20 +301,17 @@ const Products = () => {
           className="px-4 py-3 font-medium text-sm text-primary dark:text-dark-primary max-w-xs truncate"
           title={product.name}
         >
-          {" "}
-          {product.name}{" "}
+          {product.name}
           <span
             className={`ml-2 px-2 py-0.5 text-[10px] rounded font-medium ${
-              product.status === "published"
+              product.status === "active"
                 ? "bg-green-100 text-green-800 dark:bg-green-500/20 dark:text-green-300 ring-1 ring-inset ring-green-600/20 dark:ring-green-500/30"
                 : product.status === "draft"
                 ? "bg-yellow-100 text-yellow-800 dark:bg-yellow-500/20 dark:text-yellow-300 ring-1 ring-inset ring-yellow-600/20 dark:ring-yellow-500/30"
                 : "bg-gray-100 text-gray-800 dark:bg-gray-700/30 dark:text-gray-400 ring-1 ring-inset ring-gray-600/10 dark:ring-gray-700/30"
             }`}
           >
-            {" "}
-            {product.status.charAt(0).toUpperCase() +
-              product.status.slice(1)}{" "}
+            {product.status.charAt(0).toUpperCase() + product.status.slice(1)}
           </span>
         </td>
         <td className="px-4 py-3 text-sm text-muted dark:text-dark-muted hidden md:table-cell">
@@ -429,14 +321,9 @@ const Products = () => {
           <span className="font-semibold text-primary dark:text-dark-primary">
             ₹{parseFloat(finalPrice).toLocaleString("en-IN")}
           </span>
-          {product.discount > 0 && (
-            <span className="ml-1 text-red-500 text-xs">
-              (-{product.discount}%)
-            </span>
-          )}
         </td>
         <td className="px-4 py-3 text-sm text-muted dark:text-dark-muted hidden sm:table-cell">
-          {product.stock}
+          {product.inventory?.quantity || 0}
         </td>
         <td className="px-4 py-3">
           <button
@@ -445,11 +332,10 @@ const Products = () => {
               handleToggleAvailability(product);
             }}
             className={availabilityButtonClass}
-            title={`Toggle availability (Currently: ${
-              product.isAvailable ? "In Stock" : "Out of Stock"
-            })`}
+            title={`Toggle status (Currently: ${product.status})`}
+            disabled={saveProductMutation.isLoading}
           >
-            {product.isAvailable ? "In Stock" : "Out of Stock"}
+            {isAvailable ? "Active" : "Inactive"}
           </button>
         </td>
         <td className="px-4 py-3 text-right">
@@ -492,13 +378,13 @@ const Products = () => {
 
   // --- Main Render ---
   if (
-    isLoading &&
+    (isLoading || categoriesLoading) &&
     currentPage === 1 &&
     !searchQuery &&
     !filters.status &&
     !filters.availability
   ) {
-    /* ... loading spinner ... */ return (
+    return (
       <div className="p-6 min-h-[calc(100vh-100px)] flex items-center justify-center bg-bg dark:bg-dark-bg">
         <LoadingSpinner size="large" />
       </div>
@@ -518,8 +404,7 @@ const Products = () => {
           transition={{ duration: 0.3 }}
           className="text-3xl lg:text-4xl font-display font-bold text-primary dark:text-dark-primary mb-6 lg:mb-8"
         >
-          {" "}
-          Product Management{" "}
+          Product Management
         </motion.h1>
         {/* Main Card */}
         <motion.div
@@ -533,15 +418,14 @@ const Products = () => {
             {/* Left: Search & Bulk */}
             <div className="flex items-center gap-3 w-full md:w-auto">
               <div className="relative flex-grow md:flex-grow-0 md:w-64 lg:w-80">
-                {" "}
-                <Search className="p-3 absolute left-3.5 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted dark:text-dark-muted pointer-events-none" />{" "}
+                <Search className="p-3 absolute left-3.5 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted dark:text-dark-muted pointer-events-none" />
                 <input
                   type="text"
                   placeholder="Search products by name..."
                   value={searchQuery}
                   onChange={handleSearchChange}
                   className="placeholder:pl-5.5 input pl-11 pr-4 py-2 w-full text-sm !rounded-lg"
-                />{" "}
+                />
               </div>
               {selectedProducts.length > 0 && (
                 <motion.button
@@ -553,9 +437,8 @@ const Products = () => {
                   disabled={deleteMutation.isLoading}
                   title={`Delete ${selectedProducts.length} selected items`}
                 >
-                  {" "}
                   <Trash2 className="w-4 h-4 mr-1.5" /> Delete (
-                  {selectedProducts.length}){" "}
+                  {selectedProducts.length})
                 </motion.button>
               )}
             </div>
@@ -571,10 +454,10 @@ const Products = () => {
                   backgroundSize: "1.5em 1.5em",
                 }}
               >
-                {" "}
                 <option value="">All Statuses</option>
-                <option value="published">Published</option>
-                <option value="draft">Draft</option>{" "}
+                <option value="active">Active</option>
+                <option value="draft">Draft</option>
+                <option value="inactive">Inactive</option>
               </select>
               <select
                 value={filters.availability}
@@ -588,17 +471,15 @@ const Products = () => {
                   backgroundSize: "1.5em 1.5em",
                 }}
               >
-                {" "}
                 <option value="">All Availability</option>
                 <option value="inStock">In Stock</option>
-                <option value="outOfStock">Out of Stock</option>{" "}
+                <option value="outOfStock">Out of Stock</option>
               </select>
               <button
                 onClick={openAddModal}
                 className="btn btn-primary px-4 py-2 text-sm flex items-center whitespace-nowrap shadow-md hover:shadow-lg transition-shadow"
               >
-                {" "}
-                <Plus className="w-4 h-4 mr-1.5" /> Add Product{" "}
+                <Plus className="w-4 h-4 mr-1.5" /> Add Product
               </button>
             </div>
           </div>
@@ -609,16 +490,15 @@ const Products = () => {
             </div>
           ) : !isLoading && products.length === 0 ? (
             <div className="text-center py-16 border-t border-border dark:border-dark-border mt-6">
-              {" "}
-              <Package className="w-16 h-16 mx-auto text-muted dark:text-dark-muted opacity-30 mb-4" />{" "}
+              <Package className="w-16 h-16 mx-auto text-muted dark:text-dark-muted opacity-30 mb-4" />
               <h3 className="text-xl font-semibold text-primary dark:text-dark-primary mb-1">
                 No Products Found
-              </h3>{" "}
+              </h3>
               <p className="text-muted dark:text-dark-muted text-sm max-w-sm mx-auto">
                 {searchQuery || filters.status || filters.availability
                   ? "Try adjusting your search or filters."
                   : "Your product catalog is empty. Add your first product to get started."}
-              </p>{" "}
+              </p>
               {!searchQuery && !filters.status && !filters.availability && (
                 <button
                   onClick={openAddModal}
@@ -626,11 +506,13 @@ const Products = () => {
                 >
                   <Plus className="w-4 h-4 mr-1.5" /> Add First Product
                 </button>
-              )}{" "}
+              )}
             </div>
           ) : (
             <div className="overflow-x-auto rounded-lg border border-border dark:border-dark-border shadow-subtle relative">
-              {isLoading && (
+              {(isLoading ||
+                saveProductMutation.isLoading ||
+                uploadImagesMutation.isLoading) && (
                 <div className="absolute inset-0 bg-surface/60 dark:bg-dark-surface/60 backdrop-blur-sm flex items-center justify-center z-10 rounded-lg">
                   <LoadingSpinner />
                 </div>
@@ -671,7 +553,7 @@ const Products = () => {
                       Stock
                     </th>
                     <th className="px-4 py-3 text-left text-xs font-semibold text-muted dark:text-dark-muted uppercase tracking-wider">
-                      Availability
+                      Status
                     </th>
                     <th className="px-4 py-3 text-right text-xs font-semibold text-muted dark:text-dark-muted uppercase tracking-wider">
                       Actions
@@ -693,7 +575,6 @@ const Products = () => {
           {/* Pagination */}
           {products.length > 0 && totalPages > 1 && (
             <div className="mt-6 flex flex-col sm:flex-row justify-between items-center gap-4">
-              {" "}
               <p className="text-sm text-muted dark:text-dark-muted">
                 Showing{" "}
                 <span className="font-medium text-primary dark:text-dark-primary">
@@ -710,19 +591,18 @@ const Products = () => {
                   {totalProducts}
                 </span>{" "}
                 results
-              </p>{" "}
+              </p>
               <Pagination
                 currentPage={currentPage}
                 totalPages={totalPages}
                 onPageChange={handlePageChange}
-              />{" "}
+              />
             </div>
           )}
         </motion.div>
       </div>
       {/* Modal */}
       <AnimatePresence>
-        {" "}
         {isModalOpen && (
           <AdvancedProductModal
             isOpen={isModalOpen}
@@ -732,9 +612,13 @@ const Products = () => {
             }}
             productToEdit={productToEdit}
             onSubmit={handleSaveProduct}
-            isSaving={saveProductMutation.isLoading}
+            isSaving={
+              saveProductMutation.isLoading || uploadImagesMutation.isLoading
+            }
+            categories={categories}
+            categoriesLoading={categoriesLoading}
           />
-        )}{" "}
+        )}
       </AnimatePresence>
     </>
   );

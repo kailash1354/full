@@ -1,80 +1,80 @@
-import API from './config';
+// frontend/src/api/wishlist.js
+import API from "./config";
+import axios from "axios";
 
-// Wishlist API service
+// This API object matches all the functions
+// your WishlistContext.jsx is trying to call.
+
 const wishlistAPI = {
-  // Get wishlist
-  getWishlist: async () => {
-    const response = await API.get('/wishlist');
-    return response.data;
+  // Get user's wishlist
+  getWishlist: (signal) => {
+    // Pass the abort signal for cleanup
+    return API.get("/wishlist", { signal });
   },
 
   // Add item to wishlist
-  addToWishlist: async (itemData) => {
-    const response = await API.post('/wishlist/items', itemData);
-    return response.data;
+  addToWishlist: (itemData) => {
+    // itemData is { productId, notes, priority }
+    return API.post("/wishlist", itemData);
   },
 
   // Remove item from wishlist
-  removeFromWishlist: async (productId) => {
-    const response = await API.delete(`/wishlist/items/${productId}`);
-    return response.data;
+  removeFromWishlist: (productId) => {
+    // === THIS IS THE FIX ===
+    // Added /items/ to match the backend route: /api/wishlist/items/:productId
+    return API.delete(`/wishlist/items/${productId}`);
   },
 
   // Clear wishlist
-  clearWishlist: async () => {
-    const response = await API.delete('/wishlist');
-    return response.data;
+  clearWishlist: () => {
+    return API.delete("/wishlist");
   },
 
   // Update wishlist item
-  updateWishlistItem: async (productId, itemData) => {
-    const response = await API.put(`/wishlist/items/${productId}`, itemData);
-    return response.data;
+  updateWishlistItem: (productId, itemData) => {
+    // === THIS IS THE FIX ===
+    // Added /items/ to match the backend route: /api/wishlist/items/:productId
+    return API.put(`/wishlist/items/${productId}`, itemData);
   },
 
   // Check if item is in wishlist
-  checkInWishlist: async (productId) => {
-    const response = await API.get(`/wishlist/check/${productId}`);
-    return response.data;
+  checkInWishlist: (productId) => {
+    return API.get(`/wishlist/check/${productId}`);
   },
 
   // Move item to cart
-  moveToCart: async (productId, quantity = 1, variant = null) => {
-    const response = await API.post(`/wishlist/move-to-cart/${productId}`, {
-      quantity,
-      variant
-    });
-    return response.data;
-  },
-
-  // Get shared wishlist
-  getSharedWishlist: async (token) => {
-    const response = await API.get(`/wishlist/shared/${token}`);
-    return response.data;
+  moveToCart: (productId, quantity, variant) => {
+    return API.post("/wishlist/move-to-cart", { productId, quantity, variant });
   },
 
   // Generate share token
-  generateShareToken: async () => {
-    const response = await API.post('/wishlist/share');
-    return response.data;
+  generateShareToken: () => {
+    return API.post("/wishlist/share");
   },
 
   // Revoke share token
-  revokeShareToken: async () => {
-    const response = await API.delete('/wishlist/share');
-    return response.data;
+  revokeShareToken: () => {
+    return API.delete("/wishlist/share");
   },
 
   // Update wishlist settings
-  updateSettings: async (settings) => {
-    const response = await API.put('/wishlist/settings', settings);
-    return response.data;
+  updateSettings: (settings) => {
+    return API.put("/wishlist/settings", settings);
   },
 
   // Get items by priority
-  getItemsByPriority: async (priority) => {
-    const response = await API.get(`/wishlist/priority/${priority}`);
-    return response.data;
+  getItemsByPriority: (priority) => {
+    return API.get(`/wishlist/priority/${priority}`);
+  },
+
+  // Get shared wishlist
+  getSharedWishlist: (token) => {
+    return API.get(`/wishlist/shared/${token}`);
+  },
+
+  // Helper to check for cancelled requests
+  isCancel: (error) => {
+    return axios.isCancel(error);
   },
 };
 
